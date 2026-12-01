@@ -887,7 +887,16 @@ await run(async () => {
         await setRecipient(gm, clients, recipient);
       } finally {
         await displays(originalDisplay);
-        await Promise.all(clients.map((page) => page.evaluate(() => game.scenes.active?.view().then(() => true))));
+        await Promise.all(
+          clients.map(async (page) => {
+            // Foundry destroys scrolling status text when its animation ends, even after a scene switch.
+            await waitFor(page, () => {
+              const { zIndexScrollingText } = CONFIG.Canvas.groups.interface;
+              return !canvas.interface.children.find((layer) => layer.zIndex === zIndexScrollingText)?.children.length;
+            });
+            await page.evaluate(() => game.scenes.active?.view().then(() => true));
+          })
+        );
         await gm.evaluate(async (id) => {
           await game.scenes.get(id).delete();
         }, tokens.scene);
