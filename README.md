@@ -252,11 +252,13 @@ A badge for something the character does not have, such as a spell save DC for a
 <details>
 <summary><h3>Private death saves for D&D 5e</h3></summary>
 
-In the module’s world settings, select the GM who receives **Private death saves**. This enables the house rule and adds a **House rules** journal with a page the whole table can read.
+In the module’s world settings, **Private death saves** offers three choices. Enabling either house rule adds a **House rules** journal the whole table can read.
 
-When you roll a death save for your character, only you and the selected GM see the result in chat. The same rule applies when you skip the dialog. Other players see that someone rolled privately.
+- **Off** uses the normal dnd5e roll settings.
+- **A GM’s name** shares a player’s result with that player and the selected GM. Other players see that someone rolled privately. On the character sheet, the assigned player and selected GM can see the counters. If nobody is assigned, the character’s player owners can see them.
+- **Hidden** tells everyone who rolled. The character sheet, Action HUD and token hide the counters from players and GMs. When the character regains HP, stabilizes or dies, chat lists each d20, its modified total and its result in order. Apply the **Stable** condition when Medicine or a spell stabilizes the character at 0 HP.
 
-D&D 5e tracks successes, failures, and recovery as usual. On a player character’s sheet, the assigned player and the selected GM can see the death save counters. If nobody is assigned to the character, its player owners can see them. Foundry still sends the actor data to clients with sheet access.
+Both house rules apply when you skip the roll dialog. dnd5e tracks successes, failures and recovery. A hidden series survives a reload and keeps its privacy setting until it ends. Foundry sends the underlying actor data to clients with sheet access.
 
 </details>
 

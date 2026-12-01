@@ -1,4 +1,6 @@
-.my-private-death-tray .death-tray {
+.my-private-death-tray .death-tray,
+.my-hidden-death-counters .death-tray .pips,
+.my-hidden-death-counters .death-saves .results {
   /* biome-ignore lint/complexity/noImportantStyles: The dnd5e sheet sets display on the tray with a more specific selector. */
   display: none !important;
 }
