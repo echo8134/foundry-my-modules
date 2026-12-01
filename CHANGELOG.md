@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.16](https://github.com/echo8134/foundry-my-modules/compare/v0.10.15...v0.10.16) (2026-12-01)
+
+
+### Bug Fixes
+
+* **party-glance:** keep the hover ring while the pointer travels to a badge ([#98](https://github.com/echo8134/foundry-my-modules/issues/98)) ([49744a2](https://github.com/echo8134/foundry-my-modules/commit/49744a277ebc1a597d776f07fae1920520a8b03b))
+
 ## [0.10.15](https://github.com/echo8134/foundry-my-modules/compare/v0.10.14...v0.10.15) (2026-12-01)
 
 
