@@ -59,6 +59,10 @@
   width: 100%;
 }
 
+.my-drunkenness-tray .my-drunkenness button {
+  transition-property: background-color, color, box-shadow;
+}
+
 .my-drunkenness-tray [data-drink-action="drink"] {
   width: auto;
 }
