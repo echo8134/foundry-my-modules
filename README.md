@@ -65,6 +65,26 @@ Set the kit’s maximum uses to 10 and leave use recovery empty. The campaign ki
 </details>
 
 <details>
+<summary><h3>Drinking and drunkenness for D&D 5e</h3></summary>
+
+Enable **Track drunkenness** in the module’s world settings to use the drinking rules from _Heliana’s Guide to Monster Hunting_ (p. 21). Click the bottle on your character sheet and enter the drink’s units. An ordinary drink defaults to 1 unit and a cocktail counts as 2. After the first drink, the Action HUD also shows the bottle, the units consumed, your free allowance and your current level. The GM can correct the units and level.
+
+Your Constitution modifier gives your free allowance, with a minimum of zero. Each unit above it triggers a Constitution saving throw against DC 10 plus the units consumed so far. The first failure gives you level 1. If you are already drunk, a failure adds the number of units in the drink, up to level 6.
+
+| Level | Effect in addition to earlier levels                                                                                                |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Advantage on Charisma checks.                                                                                                       |
+| 2     | Disadvantage on Dexterity checks and saves.                                                                                         |
+| 3     | The level 1 advantage ends. Charisma and Wisdom checks and saves have disadvantage.                                                 |
+| 4     | Movement speeds are halved.                                                                                                         |
+| 5     | You are Poisoned and later forget what happens from here until you sober up.                                                        |
+| 6     | You fall Unconscious for 1d4 + 8 hours, then wake sober with one more level of Exhaustion. This sleep grants no long-rest benefits. |
+
+Below level 6, every two hours of Foundry world time since the last drink remove one level. A long rest resets both the level and the units. With **Use the hangover rule** enabled, ending a long rest at a lower level triggers a Constitution save against four times the pre-rest level. On a failure, each point below the DC means one hour Poisoned.
+
+</details>
+
+<details>
 <summary><h3>Hide cursors</h3></summary>
 
 Hover a player’s row in the player list at the bottom left to see its cursor toggle. GMs also see toggles on GM rows.
