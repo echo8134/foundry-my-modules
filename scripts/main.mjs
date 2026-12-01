@@ -8,6 +8,7 @@ import { setupDiceTray } from "./dice-tray.mjs";
 import { setupDrunkennessEffects } from "./drunkenness/effects.mjs";
 import { setupDrunkennessViews } from "./drunkenness/views.mjs";
 import { setupDrunkennessWorkflow } from "./drunkenness/workflow.mjs";
+import { setupFriendlyHoverNames } from "./friendly-hover-names.mjs";
 import { harvesting, herbalism, setupHarvesting } from "./harvesting/workflow.mjs";
 import { setupHotbar } from "./hotbar.mjs";
 import { setupLevels } from "./levels.mjs";
@@ -20,6 +21,7 @@ import { setupSafetyTools } from "./safety/window.mjs";
 import { setupSoundboard } from "./soundboard.mjs";
 import { setupTiles } from "./tiles.mjs";
 import { getVariants, setVariant } from "./variants.mjs";
+import { setupWoundStages } from "./wounds/settings.mjs";
 
 setupActionHud();
 setupCalendarTiles();
@@ -30,6 +32,7 @@ setupDiceTray();
 setupDrunkennessEffects();
 setupDrunkennessViews();
 setupDrunkennessWorkflow();
+setupFriendlyHoverNames();
 setupHarvesting();
 setupHotbar();
 setupLevels();
@@ -41,6 +44,7 @@ setupQuestTracker();
 setupSafetyTools();
 setupSoundboard();
 setupTiles();
+setupWoundStages();
 
 Hooks.once("init", () => {
   // Native directories, sheets and links all read the prepared journal on the viewing client.

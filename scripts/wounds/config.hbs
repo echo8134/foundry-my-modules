@@ -1,0 +1,19 @@
+<section>
+  <p class="hint">{{localize "MY_MODULES.Wounds.labelHint"}}</p>
+  <table>
+    <thead><tr>
+      <th scope="col">{{localize "MY_MODULES.Wounds.minimum"}}</th>
+      <th scope="col">{{localize "MY_MODULES.Wounds.label"}}</th>
+    </tr></thead>
+    <tbody>
+      {{#each rows}}
+      <tr>
+        <td><input type="number" name="min{{@index}}" value="{{min}}" min="0" max="100" step="any"
+                   aria-label="{{placeholder}}: {{localize 'MY_MODULES.Wounds.minimum'}}" required {{#if @last}}readonly{{/if}}></td>
+        <td><input type="text" name="label{{@index}}" value="{{label}}" placeholder="{{placeholder}}"
+                   aria-label="{{placeholder}}: {{localize 'MY_MODULES.Wounds.label'}}"></td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</section>
