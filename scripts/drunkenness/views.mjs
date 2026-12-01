@@ -4,6 +4,7 @@ import { correctDrunkenness, drink, drunkennessState, freeUnits } from "./workfl
 const key = (name) => `MY_MODULES.Drunkenness.${name}`;
 const label = (name) => game.i18n.localize(key(name));
 const enabled = () => game.settings.get(MODULE_ID, "drunkenness");
+const openDrinkSheets = new WeakSet();
 
 async function openDialog(actor, correct) {
   if (!enabled() || !actor?.isOwner || (correct && !game.user.isGM)) return;
@@ -81,11 +82,49 @@ function renderControls(container, actor, hud) {
   });
   if (hud) container.prepend(row);
   else container.append(row);
+  return row;
+}
+
+function closeDrinkTray(event) {
+  event.currentTarget.closest(".card").querySelector('.my-drunkenness-tab[aria-expanded="true"]')?.click();
 }
 
 function renderSheet(sheet) {
-  const selector = sheet.actor.type === "character" ? ".sidebar .card .stats" : ".sidebar";
-  renderControls(sheet.element.querySelector(selector), sheet.actor);
+  const sidebar = sheet.element.querySelector(".sidebar");
+  if (sheet.actor.type === "npc") return renderControls(sidebar, sheet.actor);
+  const skull = sidebar?.querySelector(".card .death-tab");
+  if (!skull) return;
+  const deathTray = skull.closest(".death-tray");
+  sidebar.querySelector(".my-drunkenness-tray")?.remove();
+  const tray = document.createElement("div");
+  tray.className = "my-drunkenness-tray";
+  const controls = renderControls(tray, sheet.actor);
+  if (!controls) {
+    openDrinkSheets.delete(sheet);
+    return;
+  }
+  controls.id = `${sheet.id}-drunkenness`;
+  controls.querySelector('[data-drink-action="drink"]').append(label("Drink"));
+  const tab = actionButton("toggle", "fa-wine-bottle", "Tray");
+  tab.classList.add("my-drunkenness-tab", "card-tab", "horizontal");
+  tab.setAttribute("aria-controls", controls.id);
+  tray.prepend(tab);
+  deathTray.after(tray);
+
+  const setOpen = (open) => {
+    if (open) openDrinkSheets.add(sheet);
+    else openDrinkSheets.delete(sheet);
+    controls.inert = !open;
+    tray.classList.toggle("open", open);
+    tab.setAttribute("aria-expanded", String(open));
+  };
+  setOpen(!deathTray.classList.contains("open") && openDrinkSheets.has(sheet));
+  tab.addEventListener("click", () => {
+    const open = !openDrinkSheets.has(sheet);
+    if (open && deathTray.classList.contains("open")) skull.click();
+    setOpen(open);
+  });
+  skull.addEventListener("click", closeDrinkTray);
 }
 
 function renderHud(hud) {

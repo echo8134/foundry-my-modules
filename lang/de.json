@@ -3,6 +3,8 @@
   "MY_MODULES.Drunkenness.EnabledHint": "Zählt Alkoholeinheiten auf dem Charakterbogen und im Action HUD und wendet Helianas Trunkenheitsregeln an.",
   "MY_MODULES.Drunkenness.Hangover": "Katerregel verwenden",
   "MY_MODULES.Drunkenness.HangoverHint": "Sinkt die Trunkenheitsstufe durch eine lange Rast, legt die Kreatur einen Konstitutionsrettungswurf ab, um einen Kater zu vermeiden.",
+  "MY_MODULES.Drunkenness.Tray": "Trunkenheit",
+  "MY_MODULES.Drunkenness.Drunk": "Betrunken",
   "MY_MODULES.Drunkenness.Drink": "Trinken",
   "MY_MODULES.Drunkenness.Correct": "Einheiten und Trunkenheitsstufe ändern",
   "MY_MODULES.Drunkenness.DrinkTitle": "{actor} · Trinken",

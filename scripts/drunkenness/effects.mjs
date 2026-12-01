@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
+import { DRUNK_STATUS } from "./status.mjs";
 
 const STRINGS = "MY_MODULES.Drunkenness";
 const LEVEL = "drunkennessLevel";
@@ -34,7 +35,9 @@ function stageEffect(level) {
   if (level >= 4) changes.push({ key: "system.attributes.movement.multiplier", type: "multiply", value: 0.5 });
   return {
     ...stageText(level),
-    img: "icons/consumables/drinks/alcohol-spirits-bottle-green.webp",
+    img: DRUNK_STATUS.img,
+    statuses: [DRUNK_STATUS.id],
+    showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
     system: { changes }
   };
 }
@@ -50,7 +53,13 @@ async function conditionData(actor, status) {
 async function syncEffect(actor, flag, value, makeData) {
   const existing = actor.effects.find((effect) => effect.getFlag(MODULE_ID, flag) != null);
   if (value == null) return existing?.delete();
-  if (existing?.getFlag(MODULE_ID, flag) === value && !existing.disabled && !existing.duration.expired) return;
+  if (
+    existing?.getFlag(MODULE_ID, flag) === value &&
+    !existing.disabled &&
+    !existing.duration.expired &&
+    (flag !== LEVEL || existing.statuses.has(DRUNK_STATUS.id))
+  )
+    return;
   const data = await makeData();
   data.flags = { ...data.flags, [MODULE_ID]: { [flag]: value } };
   data.disabled = false;
