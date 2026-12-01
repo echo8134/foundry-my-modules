@@ -4,6 +4,15 @@ const rollPrompt = ".harvest-roll [data-action=roll]";
 const review = ".harvest-review";
 const status = "#token-hud .my-harvest-status";
 
+// The competing confirmations make Foundry core log two errors.
+const expectedErrors = [
+  // The losing reservation collides on the charge's ActiveEffect id, which the workflow reports as busy.
+  /^\[GM\] SocketError: The _id \[\w+\] already exists within the parent collection: Item \[\w+\] effects$/,
+  // The losing receipt is deleted while Foundry 14.370 still animates its chat notification. ChatLog#postOne does not
+  // await #postNotification, so a queued delete removes the card and #postNotification then reads it as null.
+  /^\[GM\] TypeError: Cannot set properties of null \(setting 'hidden'\)\n\s+at #postNotification \(/
+];
+
 function openHUD(page, id) {
   return page.evaluate(async (id) => {
     const token = canvas.tokens.get(id);
@@ -143,10 +152,16 @@ await run(async () => {
   const f = await setup(gm);
   const player = await join(PLAYER_NAME, "", "de");
   const notices = [];
-  for (const page of [gm, player]) {
+  const errors = [];
+  for (const [label, page] of [
+    ["GM", gm],
+    ["player", player]
+  ]) {
     page.on("console", (msg) => {
       if (["warn", "error"].includes(msg.type())) notices.push(msg.text());
+      if (msg.type() === "error") errors.push(`[${label}] ${msg.text()}`);
     });
+    page.on("pageerror", (error) => errors.push(`[${label}] ${error.stack ?? error.message}`));
   }
   try {
     for (const page of [gm, player]) {
@@ -477,6 +492,10 @@ await run(async () => {
         MODULE_ID
       );
       assert(reset === false, "the player could reset the completed harvest");
+    });
+    await check("the GM and player browsers log no unexpected errors", async () => {
+      const unexpected = errors.filter((error) => !expectedErrors.some((pattern) => pattern.test(error)));
+      assert(unexpected.length === 0, unexpected.join("\n"));
     });
   } catch (error) {
     for (const page of [gm, player])
