@@ -96,6 +96,8 @@ await run(async () => {
       [gm, player].map((page) =>
         page.evaluate(async (id) => {
           await game.user.sheet.close({ animate: false });
+          ui.sidebar.expand();
+          ui.sidebar.changeTab("chat", "primary");
           const actor = game.actors.get(id);
           await actor.sheet.render({ force: true });
           actor.sheet.setPosition({ left: 10, top: 10 });
