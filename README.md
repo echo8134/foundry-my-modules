@@ -113,6 +113,15 @@ A token of a villager, a guard or a hunter gets its own name when the GM puts it
 </details>
 
 <details>
+<summary><h3>Show friendly NPC names on hover</h3></summary>
+
+As GM, turn on **Show friendly NPC names on hover** in the world settings. Everyone can then hover over a friendly token without a player owner to see its current name, including a name drawn from a RollTable. This applies to tokens already on a scene and to new arrivals. Changing the disposition, giving a player ownership, or turning off the setting immediately restores the token's own display mode.
+
+To keep a particular token's display mode, open its configuration and check **Use configured name display**. Changing **Display Name** on that token also checks the box. Existing tokens whose display mode differs from their actor's prototype keep their choice. If an older token was deliberately set to the same mode as its prototype, check the box to keep that choice.
+
+</details>
+
+<details>
 <summary><h3>Safety tools</h3></summary>
 
 Open the card icon below **Quests**. The GM can enable each of the following tools independently in the world settings. All four start enabled.
