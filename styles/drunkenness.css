@@ -1,0 +1,42 @@
+.my-drunkenness {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: var(--font-size-12);
+  text-align: center;
+}
+
+.my-drunkenness button {
+  flex: none;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0.2rem;
+  color: inherit;
+}
+
+#my-action-hud .my-drunkenness {
+  padding: 1px 4px;
+  border: 1px solid var(--hud-menu-border, #887450);
+  border-radius: 4px;
+  background: var(--hud-menu-background, #352922);
+  color: var(--hud-menu-text, #f4e9cf);
+}
+
+#my-action-hud .my-drunkenness button {
+  justify-content: center;
+  min-height: 1.5rem;
+  background: transparent;
+  color: inherit;
+}
+
+#my-action-hud .my-drunkenness button:is(:hover, :focus-visible) {
+  background: var(--hud-menu-highlight, #715a3c);
+}
+
+#hotbar > #my-action-hud .my-drunkenness {
+  border: 0;
+  border-bottom: 1px solid var(--hud-menu-divider, #887450);
+  border-radius: 0;
+  background: none;
+}

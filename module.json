@@ -24,6 +24,7 @@
     "styles/action-hud.css",
     "styles/death-saves.css",
     "styles/dice-tray.css",
+    "styles/drunkenness.css",
     "styles/hotbar.css",
     "styles/party-glance.css",
     "styles/soundboard.css"
