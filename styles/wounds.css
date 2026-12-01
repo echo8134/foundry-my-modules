@@ -1,0 +1,4 @@
+.my-wounds-hide-hp {
+  /* biome-ignore lint/complexity/noImportantStyles: The system's HP meters have their own display rules. */
+  display: none !important;
+}

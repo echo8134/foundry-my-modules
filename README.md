@@ -259,6 +259,23 @@ A badge for something the character does not have, such as a spell save DC for a
 </details>
 
 <details>
+<summary><h3>Wound stages for D&D 5e</h3></summary>
+
+Enable **Show wound stages to other players** in the module settings. Hover over another party member’s token to see their condition. Owners and GMs can still read exact HP. The setting is off by default and applies to player-owned characters and characters in the **Players** actor folder or its subfolders.
+
+| Current HP as a share of maximum HP | Default stage    |
+| ----------------------------------- | ---------------- |
+| 75% or more                         | Unhurt           |
+| 50% to below 75%                    | Lightly wounded  |
+| 25% to below 50%                    | Wounded          |
+| 10% to below 25%                    | Severely wounded |
+| Below 10%, including 0 HP           | Near death       |
+
+The stage uses current HP and the character’s adjusted maximum HP. Temporary HP do not count. Open **Configure wound stages** to edit the four thresholds and all five labels. Leave a label blank to use each player’s language. Turning the feature off restores the usual HP displays.
+
+</details>
+
+<details>
 <summary><h3>Private death saves for D&D 5e</h3></summary>
 
 In the module’s world settings, **Private death saves** offers three choices. Enabling either house rule adds a **House rules** journal the whole table can read.

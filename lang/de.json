@@ -1,4 +1,9 @@
 {
+  "MY_MODULES.Wounds.unhurt": "Unverletzt",
+  "MY_MODULES.Wounds.lightlyWounded": "Leicht verwundet",
+  "MY_MODULES.Wounds.wounded": "Verwundet",
+  "MY_MODULES.Wounds.severelyWounded": "Schwer verwundet",
+  "MY_MODULES.Wounds.nearDeath": "Dem Tode nah",
   "MY_MODULES.Levels.View.SaveLevel": "Ansicht für diese Ebene speichern",
   "MY_MODULES.Levels.View.ClearLevel": "Gespeicherte Ebenenansicht entfernen",
   "MY_MODULES.Levels.View.SaveVariant": "Ansicht für diese Variante speichern",
