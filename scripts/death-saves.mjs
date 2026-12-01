@@ -1,6 +1,8 @@
 import german from "../lang/de.json" with { type: "json" };
 import english from "../lang/en.json" with { type: "json" };
+import { showsDeathSaves } from "./action-hud/death-saves.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { configureHiddenRolls, HIDDEN, hidesDeathResults, setupHiddenDeathSaves } from "./hidden-death-saves.mjs";
 
 const SETTING = "privateDeathSaves";
 const OFF = "off";
@@ -28,23 +30,27 @@ export function canViewOwnDeathSaves(actor) {
 }
 
 export function canViewDeathTray(actor) {
+  if (hidesDeathResults(actor)) return game.user.isGM || characterViewer(actor);
   const recipient = selectedRecipientId();
   return recipient === OFF || (isFullGM(game.user) && game.user.id === recipient) || characterViewer(actor);
 }
 
 function updateDeathTray(sheet) {
-  sheet.element.classList.toggle("my-private-death-tray", !canViewDeathTray(sheet.actor));
+  sheet.element.classList.toggle("my-hidden-death-counters", hidesDeathResults(sheet.actor));
+  if (sheet.actor.type === "character")
+    sheet.element.classList.toggle("my-private-death-tray", !canViewDeathTray(sheet.actor));
 }
 
 function refreshDeathTrays() {
   Hooks.callAll(`${MODULE_ID}.deathSaveVisibilityChanged`);
+  const { CharacterActorSheet, NPCActorSheet } = game.dnd5e.applications.actor;
   for (const sheet of foundry.applications.instances.values()) {
-    if (sheet instanceof game.dnd5e.applications.actor.CharacterActorSheet) updateDeathTray(sheet);
+    if (sheet instanceof CharacterActorSheet || sheet instanceof NPCActorSheet) updateDeathTray(sheet);
   }
 }
 
 function recipientChoices() {
-  const choices = { [OFF]: `${STRINGS}.Off` };
+  const choices = { [OFF]: `${STRINGS}.Off`, [HIDDEN]: `${STRINGS}.Hidden` };
   for (const user of game.users.filter(isFullGM)) choices[user.id] = user.name;
 
   const selected = selectedRecipientId();
@@ -56,17 +62,17 @@ function recipientChoices() {
 }
 
 function canCreateJournal() {
-  return game.user.isActiveGM && isFullGM(game.users.get(selectedRecipientId()));
+  return game.user.isActiveGM && (selectedRecipientId() === HIDDEN || isFullGM(game.users.get(selectedRecipientId())));
 }
 
 function isRulesJournal(entry) {
   return entry?.id === JOURNAL_ID && entry.getFlag(MODULE_ID, SETTING);
 }
 
-function ruleText(source, ...keys) {
-  for (const suffix of keys) {
+function ruleText(source, current, ...older) {
+  for (const suffix of [current, ...older]) {
     const key = `${STRINGS}.${suffix}`;
-    if (source === english[key] || source === german[key]) return game.i18n.localize(key);
+    if (source === english[key] || source === german[key]) return game.i18n.localize(`${STRINGS}.${current}`);
   }
   return source;
 }
@@ -78,7 +84,7 @@ export function localizeRulesJournal(entry) {
   if (!page) return;
   if (!page.getFlag(MODULE_ID, "customRuleName")) page.name = ruleText(page._source.name, "PageName");
   if (page.type === "text" && !page.getFlag(MODULE_ID, "customRuleContent")) {
-    page.text.content = ruleText(page._source.text.content, "Journal", "JournalOriginal");
+    page.text.content = ruleText(page._source.text.content, "JournalModes", "Journal", "JournalOriginal");
   }
 }
 
@@ -118,7 +124,7 @@ async function createJournal() {
           _id: PAGE_ID,
           name: english[`${STRINGS}.PageName`],
           type: "text",
-          text: { content: english[`${STRINGS}.Journal`] }
+          text: { content: english[`${STRINGS}.JournalModes`] }
         }
       ]
     },
@@ -139,7 +145,14 @@ async function ensureJournal() {
   }
 }
 
-function configureDeathSave(_config, _dialog, message) {
+function configureDeathSave(config, _dialog, message) {
+  if (hidesDeathResults(config.subject) || foundry.utils.getProperty(message.data, FLAG) === HIDDEN) {
+    if (!showsDeathSaves(config.subject)) return false;
+    message.create = false;
+    message.rollMode = "blind";
+    foundry.utils.setProperty(message.data, FLAG, HIDDEN);
+    return;
+  }
   if (game.user.isGM) return;
 
   const selected = selectedRecipientId();
@@ -157,10 +170,13 @@ function configureDeathSave(_config, _dialog, message) {
 }
 
 function lockRollMode(app, html) {
-  if (typeof foundry.utils.getProperty(app.message.data, FLAG) !== "string") return;
+  const recipient = foundry.utils.getProperty(app.message.data, FLAG);
+  if (typeof recipient !== "string") return;
   const select = html.querySelector('select[name="rollMode"]');
   if (!select) return;
-  select.value = "gm";
+  if (recipient === HIDDEN) {
+    select.replaceChildren(new Option(game.i18n.localize(`${STRINGS}.HiddenRollMode`), "blind"));
+  } else select.value = "gm";
   select.disabled = true;
 }
 
@@ -181,6 +197,7 @@ function privateRollNotice(message) {
 export function setupDeathSaves() {
   Hooks.once("init", () => {
     if (game.system.id !== "dnd5e") return;
+    setupHiddenDeathSaves();
     Hooks.on("preUpdateJournalEntry", (entry, changes) => {
       if (isRulesJournal(entry)) preserveRuleEdits(entry, changes);
     });
@@ -201,14 +218,18 @@ export function setupDeathSaves() {
       }
     });
     Hooks.on("renderCharacterActorSheet", updateDeathTray);
+    Hooks.on("renderNPCActorSheet", updateDeathTray);
     Hooks.on("updateUser", (_user, changes) => {
       if ("character" in changes || "role" in changes) refreshDeathTrays();
     });
     Hooks.on("createUser", refreshDeathTrays);
     Hooks.on("deleteUser", refreshDeathTrays);
     Hooks.on("dnd5e.preRollDeathSave", configureDeathSave);
-    Hooks.on("dnd5e.postDeathSaveRollConfiguration", (rolls, ...args) => {
-      if (rolls.length) return configureDeathSave(...args);
+    Hooks.on("dnd5e.postDeathSaveRollConfiguration", (rolls, config, dialog, message) => {
+      if (!rolls.length) return;
+      const allowed = configureDeathSave(config, dialog, message);
+      if (allowed !== false && foundry.utils.getProperty(message.data, FLAG) === HIDDEN) configureHiddenRolls(rolls);
+      return allowed;
     });
     Hooks.on("renderRollConfigurationDialog", lockRollMode);
     Hooks.on("getChatMessageContextOptions", hideRevealOption);

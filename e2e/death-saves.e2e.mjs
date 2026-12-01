@@ -307,12 +307,212 @@ async function checkStackedRows(player, actorId) {
   }
 }
 
-function fixedDie(player, value) {
-  return player.evaluate(async (face) => {
-    CONFIG.Dice.fulfillment.methods.hudTest = { label: "HUD test d20", handler: () => face };
-    const dice = game.settings.get("core", "diceConfiguration");
-    await game.settings.set("core", "diceConfiguration", { ...dice, d20: "hudTest" });
-  }, value);
+function fixedDie(player, value, interactive = false) {
+  return player.evaluate(
+    async (face, interactive) => {
+      CONFIG.Dice.fulfillment.methods.hudTest = { label: "HUD test d20", interactive, handler: () => face };
+      const dice = game.settings.get("core", "diceConfiguration");
+      await game.settings.set("core", "diceConfiguration", { ...dice, d20: "hudTest" });
+    },
+    value,
+    interactive
+  );
+}
+
+async function checkHiddenSaves(clients, actorId, { button, skull, badge, scene }) {
+  const [gm, player] = clients;
+  const heal = () => gm.evaluate((id) => game.actors.get(id).update({ "system.attributes.hp.value": 1 }), actorId);
+  const openSheet = (page) =>
+    page.evaluate(async (id) => {
+      const sheet = game.actors.get(id).sheet;
+      await sheet.render({ force: true });
+      if (!sheet.element.querySelector(".death-tray.open")) sheet.element.querySelector(".death-tab")?.click();
+    }, actorId);
+  const checkCounters = async () => {
+    await Promise.all(clients.map(openSheet));
+    await Promise.all(
+      clients.map((page) =>
+        waitFor(
+          page,
+          (id, badge) => {
+            const sheet = game.actors.get(id).sheet.element;
+            return (
+              sheet.querySelector(".death-tray") &&
+              ![...sheet.querySelectorAll(".death-tray .pips")].some((el) => el.checkVisibility()) &&
+              !document.querySelector(badge) &&
+              !document.querySelector("#my-action-hud .hud-death-saves")
+            );
+          },
+          actorId,
+          badge
+        )
+      )
+    );
+  };
+  const existing = await gm.evaluate(
+    (id) => game.messages.filter((msg) => msg.speaker.actor === id).map((msg) => msg.id),
+    actorId
+  );
+  let notices = 0;
+  let summaries = 0;
+  const checkChat = async (faces = [], results = [], outcome = null) => {
+    await Promise.all(
+      clients.map((page) =>
+        waitFor(
+          page,
+          (moduleId, id, existing, notices, summaries, faces, results, outcome) => {
+            const name = game.actors.get(id).name;
+            const messages = game.messages.filter((m) => m.speaker.actor === id && !existing.includes(m.id));
+            if (messages.length !== notices + summaries) return false;
+            const key = "MY_MODULES.DeathSaves";
+            const content = (m) => document.querySelector(`#chat [data-message-id="${m.id}"] .message-content`);
+            const flag = (m) => m.getFlag(moduleId, "hiddenDeathSave");
+            if (messages.some((m) => m.isRoll || m.whisper.length || m.blind || !flag(m))) return false;
+            const noticesOnly = messages.filter((m) => !flag(m).rolls);
+            if (
+              noticesOnly.length !== notices ||
+              noticesOnly.some(
+                (m) =>
+                  Object.keys(flag(m)).length !== 1 ||
+                  content(m)?.textContent.trim() !== game.i18n.format(`${key}.HiddenNotice`, { name })
+              )
+            )
+              return false;
+            if (!outcome) return true;
+            const summary = messages.filter((m) => flag(m).rolls).at(-1);
+            const end = game.i18n.format(`${key}.Outcome.${outcome}`, { name });
+            const items = [...(content(summary)?.querySelectorAll("li") ?? [])];
+            return (
+              flag(summary).outcome === outcome &&
+              content(summary)?.textContent.includes(end) &&
+              items.length === faces.length &&
+              items.every(
+                (li, index) =>
+                  new RegExp(`\\b${faces[index]}\\b`).test(li.textContent) &&
+                  li.textContent.includes(game.i18n.localize(`${key}.Result.${results[index]}`))
+              )
+            );
+          },
+          MODULE_ID,
+          actorId,
+          existing,
+          notices,
+          summaries,
+          faces,
+          results,
+          outcome
+        )
+      )
+    );
+  };
+  const roll = async (face, target) => {
+    await fixedDie(player, face, true);
+    if (target) {
+      await player.locator(target).setTimeout(10000).click();
+      await player.waitForSelector(ROLL_BUTTON, { visible: true });
+      assert(
+        await player.evaluate((selector) => {
+          const select = document.querySelector(selector);
+          return !select?.checkVisibility() || select.disabled;
+        }, ROLL_MODE),
+        "the hidden save dialog offered a different roll audience"
+      );
+      await player.locator(ROLL_BUTTON).click();
+      await player.waitForSelector(ROLL_BUTTON, { hidden: true });
+    } else
+      await player.evaluate(
+        (id) =>
+          game.actors
+            .get(id)
+            .rollDeathSave({}, { configure: false })
+            .then(() => true),
+        actorId
+      );
+    notices++;
+  };
+  await setRecipient(gm, clients, "hidden");
+  await check("hidden saves remain playable and reveal no result to any client after a reload", async () => {
+    await heal();
+    await reset(player, actorId);
+    await checkCounters();
+    await roll(14, button);
+    await checkChat();
+    await player.evaluate((id) => game.actors.get(id).sheet.close({ animate: false }), actorId);
+    await roll(1, skull);
+    await checkChat();
+    await waitFor(
+      gm,
+      (id) => {
+        const death = game.actors.get(id).system.attributes.death;
+        return death.success === 1 && death.failure === 2;
+      },
+      actorId
+    );
+    await setRecipient(gm, clients, "off");
+    await player.reload({ waitUntil: "domcontentloaded" });
+    await waitFor(player, () => globalThis.game?.ready && globalThis.canvas?.ready);
+    await player.evaluate(async (id) => {
+      await game.scenes.get(id).view();
+      ui.sidebar.changeTab("chat", "primary");
+    }, scene);
+    await checkCounters();
+    await checkChat();
+    await player.evaluate((id) => {
+      globalThis.pendingTestSave = game.actors.get(id).rollDeathSave();
+    }, actorId);
+    await player.waitForSelector(ROLL_BUTTON, { visible: true });
+    await heal();
+    summaries++;
+    await checkChat([14, 1], ["success", "fumble"], "healed");
+    await player.locator(ROLL_BUTTON).click();
+    await player.waitForSelector(ROLL_BUTTON, { hidden: true });
+    assert(await player.evaluate(async () => !(await globalThis.pendingTestSave)?.length), "a healed actor rolled");
+    await checkChat([14, 1], ["success", "fumble"], "healed");
+    await setRecipient(gm, clients, "hidden");
+  });
+  for (const [outcome, faces, results, external] of [
+    ["stable", [10, 11, 12], ["success", "success", "success"]],
+    ["death", [1, 5], ["fumble", "failure"]],
+    ["revive", [20], ["critical"]],
+    ["stable", [7], ["failure"], true]
+  ]) {
+    await check(
+      `hidden saves publish one ordered summary on ${external ? "external stabilization" : outcome}`,
+      async () => {
+        await heal();
+        await reset(player, actorId);
+        for (const [i, face] of faces.entries()) {
+          if (outcome === "revive") {
+            const previousDice = await gm.evaluate(() => game.settings.get("core", "diceConfiguration"));
+            try {
+              await fixedDie(gm, face, true);
+              await gm.evaluate(
+                (id) =>
+                  game.actors
+                    .get(id)
+                    .rollDeathSave({}, { configure: false })
+                    .then(() => true),
+                actorId
+              );
+              notices++;
+            } finally {
+              await gm.evaluate(async (dice) => {
+                await game.settings.set("core", "diceConfiguration", dice);
+                delete CONFIG.Dice.fulfillment.methods.hudTest;
+              }, previousDice);
+            }
+          } else await roll(face);
+          if (external || i + 1 < faces.length) await checkChat();
+        }
+        if (external)
+          await gm.evaluate((id) => game.actors.get(id).toggleStatusEffect("stable", { active: true }), actorId);
+        summaries++;
+        await checkChat(faces, results, outcome);
+        if (external)
+          await gm.evaluate((id) => game.actors.get(id).toggleStatusEffect("stable", { active: false }), actorId);
+      }
+    );
+  }
 }
 
 await run(async () => {
@@ -388,8 +588,8 @@ await run(async () => {
       const select = `#settings-config select[name="${MODULE_ID}.${SETTING}"]`;
       const choices = await gm.$eval(select, (el) => Object.fromEntries([...el.options].map((o) => [o.value, o.text])));
       assert(
-        choices.off === "Off" && choices[recipient] && !(observerId in choices),
-        "expected English Off and named GM choices on the German client"
+        choices.off === "Off" && choices.hidden === "Hidden" && choices[recipient] && !(observerId in choices),
+        "expected English Off, Hidden and named GM choices on the German client"
       );
       await gm.select(select, recipient);
       await gm.locator('#settings-config button[type="submit"]').click();
@@ -683,9 +883,20 @@ await run(async () => {
             await reset(player, actorId, 2);
           }
         }
+        await checkHiddenSaves(clients, actorId, { button, skull, badge, scene: tokens.scene });
+        await setRecipient(gm, clients, recipient);
       } finally {
         await displays(originalDisplay);
-        await Promise.all(clients.map((page) => page.evaluate(() => game.scenes.active?.view().then(() => true))));
+        await Promise.all(
+          clients.map(async (page) => {
+            // Foundry destroys scrolling status text when its animation ends, even after a scene switch.
+            await waitFor(page, () => {
+              const { zIndexScrollingText } = CONFIG.Canvas.groups.interface;
+              return !canvas.interface.children.find((layer) => layer.zIndex === zIndexScrollingText)?.children.length;
+            });
+            await page.evaluate(() => game.scenes.active?.view().then(() => true));
+          })
+        );
         await gm.evaluate(async (id) => {
           await game.scenes.get(id).delete();
         }, tokens.scene);

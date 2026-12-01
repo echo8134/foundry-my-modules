@@ -113,6 +113,15 @@ A token of a villager, a guard or a hunter gets its own name when the GM puts it
 </details>
 
 <details>
+<summary><h3>Show friendly NPC names on hover</h3></summary>
+
+As GM, turn on **Show friendly NPC names on hover** in the world settings. Everyone can then hover over a friendly token without a player owner to see its current name, including a name drawn from a RollTable. This applies to tokens already on a scene and to new arrivals. Changing the disposition, giving a player ownership, or turning off the setting immediately restores the token's own display mode.
+
+To keep a particular token's display mode, open its configuration and check **Use configured name display**. Changing **Display Name** on that token also checks the box. Existing tokens whose display mode differs from their actor's prototype keep their choice. If an older token was deliberately set to the same mode as its prototype, check the box to keep that choice.
+
+</details>
+
+<details>
 <summary><h3>Safety tools</h3></summary>
 
 Open the card icon below **Quests**. The GM can enable each of the following tools independently in the world settings. All four start enabled.
@@ -269,11 +278,13 @@ The stage uses current HP and the character’s adjusted maximum HP. Temporary H
 <details>
 <summary><h3>Private death saves for D&D 5e</h3></summary>
 
-In the module’s world settings, select the GM who receives **Private death saves**. This enables the house rule and adds a **House rules** journal with a page the whole table can read.
+In the module’s world settings, **Private death saves** offers three choices. Enabling either house rule adds a **House rules** journal the whole table can read.
 
-When you roll a death save for your character, only you and the selected GM see the result in chat. The same rule applies when you skip the dialog. Other players see that someone rolled privately.
+- **Off** uses the normal dnd5e roll settings.
+- **A GM’s name** shares a player’s result with that player and the selected GM. Other players see that someone rolled privately. On the character sheet, the assigned player and selected GM can see the counters. If nobody is assigned, the character’s player owners can see them.
+- **Hidden** tells everyone who rolled. The character sheet, Action HUD and token hide the counters from players and GMs. When the character regains HP, stabilizes or dies, chat lists each d20, its modified total and its result in order. Apply the **Stable** condition when Medicine or a spell stabilizes the character at 0 HP.
 
-D&D 5e tracks successes, failures, and recovery as usual. On a player character’s sheet, the assigned player and the selected GM can see the death save counters. If nobody is assigned to the character, its player owners can see them. Foundry still sends the actor data to clients with sheet access.
+Both house rules apply when you skip the roll dialog. dnd5e tracks successes, failures and recovery. A hidden series survives a reload and keeps its privacy setting until it ends. Foundry sends the underlying actor data to clients with sheet access.
 
 </details>
 
