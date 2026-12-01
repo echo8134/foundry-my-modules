@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.14](https://github.com/echo8134/foundry-my-modules/compare/v0.10.13...v0.10.14) (2026-12-01)
+
+
+### Features
+
+* **wounds:** show wound stages for other party members ([#89](https://github.com/echo8134/foundry-my-modules/issues/89)) ([ce42df6](https://github.com/echo8134/foundry-my-modules/commit/ce42df60aad2672021c004b2a2bbb84a4ad09ad6))
+
 ## [0.10.13](https://github.com/echo8134/foundry-my-modules/compare/v0.10.12...v0.10.13) (2026-12-01)
 
 
