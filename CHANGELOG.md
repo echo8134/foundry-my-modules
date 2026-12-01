@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.13](https://github.com/echo8134/foundry-my-modules/compare/v0.10.12...v0.10.13) (2026-12-01)
+
+
+### Features
+
+* **death-saves:** reveal hidden rolls when the series ends ([#90](https://github.com/echo8134/foundry-my-modules/issues/90)) ([f0b960b](https://github.com/echo8134/foundry-my-modules/commit/f0b960bad6ac8c388df28abd402e8c76e68805c6)), closes [#85](https://github.com/echo8134/foundry-my-modules/issues/85)
+* **names:** show friendly NPC names on hover ([#88](https://github.com/echo8134/foundry-my-modules/issues/88)) ([c4f4b55](https://github.com/echo8134/foundry-my-modules/commit/c4f4b5549ed2a99d4b334c9ab64c87df42f6d1a4))
+
 ## [0.10.12](https://github.com/echo8134/foundry-my-modules/compare/v0.10.11...v0.10.12) (2026-11-26)
 
 
