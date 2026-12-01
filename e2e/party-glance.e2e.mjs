@@ -340,9 +340,22 @@ await run(async () => {
       await gm.mouse.move(point.x - 200, point.y + 200);
       await gm.mouse.move(point.x, point.y, { steps: 4 });
       await gm.waitForSelector(BADGES);
-      const box = await (await gm.$(badge(2))).boundingBox();
-      await gm.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      const box = await (await gm.$(badge(1))).boundingBox();
+      const tokenTop = await gm.evaluate((id) => {
+        const token = canvas.tokens.get(id);
+        return canvas.stage.worldTransform.apply({ x: token.center.x, y: token.y }).y;
+      }, ids.heroToken);
+      const gap = { x: point.x, y: (tokenTop + box.y + box.height) / 2 };
+      await gm.mouse.move(gap.x, gap.y, { steps: 4 });
+      await waitFor(gm, () => !canvas.tokens.hover);
+      assert(
+        !(await gm.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest(".my-party-glance-badge"), gap)),
+        "the gap point should lie between the token and the badge"
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      assert(await gm.$(BADGES), "the ring vanished while the pointer crossed from the token to a badge");
+      await gm.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       assert(await gm.$(BADGES), "the ring vanished while the pointer was on a badge");
       await gm.mouse.move(point.x + 300, point.y + 300, { steps: 6 });
       await waitFor(gm, () => !document.querySelector("#my-party-glance .my-party-glance-badge"));

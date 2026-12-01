@@ -5,10 +5,8 @@ import { readBadge } from "./stats.mjs";
 
 const ID = "my-party-glance";
 const BADGE = ".my-party-glance-badge";
-const HOVER_GRACE = 250;
 const rings = new Map();
 let hovered = null;
-let releaseTimer;
 
 const TARGETS = {
   select: () => canvas.tokens.controlled,
@@ -95,28 +93,34 @@ function overlay() {
   root.id = ID;
   // Directly before the canvas HUD container: above the board, below the interface and windows.
   document.getElementById("hud").before(root);
-  root.addEventListener("pointerover", (event) => {
-    if (event.target.closest(BADGE)) clearTimeout(releaseTimer);
-  });
-  root.addEventListener("pointerout", (event) => {
-    if (event.target.closest(BADGE) && hovered) releaseHover();
-  });
   return root;
 }
 
-function releaseHover() {
-  clearTimeout(releaseTimer);
-  releaseTimer = setTimeout(() => {
-    hovered = null;
-    refresh();
-  }, HOVER_GRACE);
+function insideRing(ring, x, y) {
+  return Boolean(ring.at) && Math.hypot(x - ring.at.x, y - ring.at.y) <= ring.at.radius;
+}
+
+// Once the pointer leaves the hovered token, the ring stays while the pointer is on a badge or inside the ring,
+// so it can reach a badge at any speed.
+function followPointer(event) {
+  const ring = rings.get(hovered?.id);
+  if (ring?.token === hovered && (event.target.closest(BADGE) || insideRing(ring, event.clientX, event.clientY))) {
+    return;
+  }
+  stopFollowing();
+  hovered = null;
+  refresh();
+}
+
+function stopFollowing() {
+  window.removeEventListener("pointermove", followPointer, true);
 }
 
 function ensureRing(token, settings) {
   let ring = rings.get(token.id);
   if (ring?.token !== token) {
     ring?.element.remove();
-    ring = { token, element: element("div", "my-party-glance-ring"), signature: "", geometry: "" };
+    ring = { token, element: element("div", "my-party-glance-ring"), signature: "", at: null };
     ring.element.dataset.token = token.id;
     rings.set(token.id, ring);
     overlay().append(ring.element);
@@ -129,7 +133,7 @@ function ensureRing(token, settings) {
   ring.distance = settings.distance;
   if (signature === ring.signature) return;
   ring.signature = signature;
-  ring.geometry = "";
+  ring.at = null;
   ring.count = settings.count;
   ring.element.replaceChildren(
     ...badges.filter(Boolean).map(({ number, badge }) => badgeElement(badge, number, settings))
@@ -145,9 +149,9 @@ function place(ring) {
   const y = Math.round(view.top + center.y);
   const diameter = Math.round(Math.min(token.w, token.h) * scale);
   const radius = ringRadius(diameter, ring.count, ring.distance);
-  const geometry = `${x},${y},${radius}`;
-  if (geometry === ring.geometry) return;
-  if (!ring.geometry.endsWith(`,${radius}`)) {
+  const { at } = ring;
+  if (at?.x === x && at.y === y && at.radius === radius) return;
+  if (at?.radius !== radius) {
     const offsets = slotOffsets(ring.count, radius);
     for (const badge of ring.element.children) {
       const { dx, dy } = offsets[badge.dataset.slot - 1];
@@ -155,7 +159,7 @@ function place(ring) {
       badge.style.setProperty("--dy", `${dy}px`);
     }
   }
-  ring.geometry = geometry;
+  ring.at = { x, y, radius };
   ring.element.style.transform = `translate(${x}px, ${y}px)`;
 }
 
@@ -164,7 +168,7 @@ function tick() {
 }
 
 function clearRings() {
-  clearTimeout(releaseTimer);
+  stopFollowing();
   hovered = null;
   rings.clear();
   document.getElementById(ID)?.remove();
@@ -216,11 +220,11 @@ export function watchRings() {
   });
   Hooks.on("controlToken", refresh);
   Hooks.on("hoverToken", (token, isHovered) => {
-    clearTimeout(releaseTimer);
     if (isHovered) {
+      stopFollowing();
       hovered = token;
       refresh();
-    } else if (hovered === token) releaseHover();
+    } else if (hovered === token) window.addEventListener("pointermove", followPointer, true);
   });
   for (const action of ["create", "update", "delete"]) {
     for (const type of ["Actor", "Item", "ActiveEffect"]) {
