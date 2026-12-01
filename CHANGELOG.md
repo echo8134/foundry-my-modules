@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.15](https://github.com/echo8134/foundry-my-modules/compare/v0.10.14...v0.10.15) (2026-12-01)
+
+
+### Features
+
+* **drunkenness:** track drinks and apply drunkenness on the sheet and HUD ([#91](https://github.com/echo8134/foundry-my-modules/issues/91)) ([fdbba69](https://github.com/echo8134/foundry-my-modules/commit/fdbba6927fdb0a83a7e6157238026803dfe125b8))
+
 ## [0.10.14](https://github.com/echo8134/foundry-my-modules/compare/v0.10.13...v0.10.14) (2026-12-01)
 
 
