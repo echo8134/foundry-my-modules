@@ -26,7 +26,8 @@
     "styles/dice-tray.css",
     "styles/hotbar.css",
     "styles/party-glance.css",
-    "styles/soundboard.css"
+    "styles/soundboard.css",
+    "styles/wounds.css"
   ],
   "languages": [
     {

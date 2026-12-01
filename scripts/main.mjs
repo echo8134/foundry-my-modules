@@ -17,6 +17,7 @@ import { setupSafetyTools } from "./safety/window.mjs";
 import { setupSoundboard } from "./soundboard.mjs";
 import { setupTiles } from "./tiles.mjs";
 import { getVariants, setVariant } from "./variants.mjs";
+import { setupWoundStages } from "./wounds/settings.mjs";
 
 setupActionHud();
 setupCalendarTiles();
@@ -35,6 +36,7 @@ setupQuestTracker();
 setupSafetyTools();
 setupSoundboard();
 setupTiles();
+setupWoundStages();
 
 Hooks.once("init", () => {
   // Native directories, sheets and links all read the prepared journal on the viewing client.
