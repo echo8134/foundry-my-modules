@@ -182,6 +182,8 @@ Scripts can set the same fields on a Tile document with `flags.foundry-my-module
 
 Click **Quests** (the scroll icon below Notes on the left) to open the **Quest Log**. GMs and players can open it while keeping their current canvas tool selected. You can also use the button at the bottom of the Journal directory or press **Ctrl+Q**. Choose a status tab, then click a quest to read it. Each pinned note counts the objectives you can see, including child objectives.
 
+Under **Quest Log design** in the module settings, choose **Wood and parchment** (the default) or **Foundry menus**. The choice applies immediately to your quest log, open quest sheets and tracker. Each browser remembers its own choice. The menu design follows Foundry’s light or dark window theme.
+
 As GM, click **Create quest** to start a hidden quest in the journal folder named by the world setting **Quest journal folder** (default `Quests`). Set its status on the sheet or right-click its note on the board. The trash button asks for confirmation before deleting the journal.
 
 - Edit the name, giver, and objectives directly on the sheet. Drop an Actor onto the giver section to use its name and portrait, or choose a portrait with the image picker.

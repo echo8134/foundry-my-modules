@@ -205,6 +205,8 @@
   "MY_MODULES.Quests.Status.hidden": "Hidden",
   "MY_MODULES.Quests.Folder.Name": "Quest journal folder",
   "MY_MODULES.Quests.Folder.Hint": "New quests are filed in this journal folder.",
+  "MY_MODULES.Quests.Design": "Quest Log design",
+  "MY_MODULES.Quests.DesignHint": "Choose the appearance of the Quest Log, quest sheets and tracker in this browser.",
   "MY_MODULES.Quests.NewQuest": "New quest",
   "MY_MODULES.Quests.Description": "Description",
   "MY_MODULES.Quests.GMNotes": "GM notes",

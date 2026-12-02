@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join as joinPath } from "node:path";
 import { assert, check, join, joinGamemaster, MODULE_ID, PLAYER_NAME, run, waitFor } from "./harness.mjs";
+import { checkQuestDesign } from "./quest-design.mjs";
 
 const LOG = ".my-quest-log";
 const QUESTS_CONTROL = "#scene-controls-layers button[data-control=quests]";
@@ -423,7 +424,14 @@ await run(async () => {
       await waitFor(player, (s) => !document.querySelector(s), LOG);
     });
 
-    await check("the GM creates a hidden quest that the player cannot find with Ctrl+Q", async () => {
+    await check("the GM creates a hidden quest in Foundry menus that the player cannot find with Ctrl+Q", async () => {
+      await gm.evaluate((id) => game.settings.set(id, "questLogDesign", "menu"), MODULE_ID);
+      assert(
+        !(await gm.$eval(`${LOG} [data-action=createQuest]`, (el) =>
+          getComputedStyle(el).backgroundImage.includes("note.webp")
+        )),
+        "Create quest retained its note texture"
+      );
       await gm.evaluate((m) => {
         Hooks.once("createJournalEntry", (entry, _options, userId) => {
           if (userId === game.user.id && entry.getFlag(m, "quest")) globalThis.testQuestId = entry.id;
@@ -609,6 +617,9 @@ await run(async () => {
       assert((await player.$eval(row, (r) => r.textContent)).includes(NAME), "quest name missing from active tab");
     });
 
+    await check("the player can switch all open quest windows to Foundry menus and keep the design on reload", () =>
+      checkQuestDesign(gm, player, row, sheet)
+    );
     await check("the tracker remembers collapsed quests and removes completed quests", () =>
       checkTracker(gm, player, questId, sheet, visibleId, hiddenId)
     );
