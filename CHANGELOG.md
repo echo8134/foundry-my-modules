@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.18](https://github.com/echo8134/foundry-my-modules/compare/v0.10.17...v0.10.18) (2026-12-02)
+
+
+### Features
+
+* **healer-kit:** stabilize the targeted creature at zero HP ([#112](https://github.com/echo8134/foundry-my-modules/issues/112)) ([9d2c321](https://github.com/echo8134/foundry-my-modules/commit/9d2c32191d87e66ce676fb2363fe71ba8acf7dee))
+
+
+### Bug Fixes
+
+* **death-saves:** hide the character sheet skull tab in Hidden mode ([#116](https://github.com/echo8134/foundry-my-modules/issues/116)) ([dbc1ba6](https://github.com/echo8134/foundry-my-modules/commit/dbc1ba699a334d103eab941147994cf7bc45b77d))
+* **quests:** wrap long objectives and rewards on the quest sheet ([#113](https://github.com/echo8134/foundry-my-modules/issues/113)) ([e453713](https://github.com/echo8134/foundry-my-modules/commit/e4537138626a9f70c9b5764a001450198274edc9)), closes [#110](https://github.com/echo8134/foundry-my-modules/issues/110)
+
 ## [0.10.17](https://github.com/echo8134/foundry-my-modules/compare/v0.10.16...v0.10.17) (2026-12-02)
 
 
