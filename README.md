@@ -67,7 +67,9 @@ Set the kit’s maximum uses to 10 and leave use recovery empty. The campaign ki
 <details>
 <summary><h3>Drinking and drunkenness for D&D 5e</h3></summary>
 
-Enable **Track drunkenness** in the module’s world settings to use the drinking rules from _Heliana’s Guide to Monster Hunting_ (p. 21). Click the bottle on your character sheet and enter the drink’s units. An ordinary drink defaults to 1 unit and a cocktail counts as 2. After the first drink, the Action HUD also shows the bottle, the units consumed, your free allowance and your current level. The GM can correct the units and level.
+Enable **Track drunkenness** in the module’s world settings to use the drinking rules from _Heliana’s Guide to Monster Hunting_ (p. 21). Open the bottle tab beside the skull on your character sheet to see your units, free allowance and level. Choose **Drink** and enter the drink’s units. An ordinary drink defaults to 1 unit and a cocktail counts as 2. The GM can correct the units and level. The Action HUD also shows the controls once you have consumed a unit or gained a level.
+
+A white bottle on the token shows that the character is drunk. Click the bottle in the token’s status palette to give a sober character level 1 or return a drunk character to level 0. Both actions preserve the units consumed.
 
 Your Constitution modifier gives your free allowance, with a minimum of zero. Each unit above it triggers a Constitution saving throw against DC 10 plus the units consumed so far. The first failure gives you level 1. If you are already drunk, a failure adds the number of units in the drink, up to level 6.
 

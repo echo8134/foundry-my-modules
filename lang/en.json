@@ -3,6 +3,8 @@
   "MY_MODULES.Drunkenness.EnabledHint": "Count drinks on character sheets and the Action HUD and apply Heliana’s drunkenness rules.",
   "MY_MODULES.Drunkenness.Hangover": "Use the hangover rule",
   "MY_MODULES.Drunkenness.HangoverHint": "When a long rest reduces a creature’s drunkenness level, it makes a Constitution saving throw to avoid a hangover.",
+  "MY_MODULES.Drunkenness.Tray": "Drunkenness",
+  "MY_MODULES.Drunkenness.Drunk": "Drunk",
   "MY_MODULES.Drunkenness.Drink": "Drink",
   "MY_MODULES.Drunkenness.Correct": "Adjust units and drunkenness level",
   "MY_MODULES.Drunkenness.DrinkTitle": "{actor} · Drink",

@@ -1,25 +1,33 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { beforeEach, test } from "node:test";
 import { MODULE_ID } from "../scripts/constants.mjs";
 import { syncDrunkennessEffects } from "../scripts/drunkenness/effects.mjs";
 
-test("sobering up removes only alcohol's own effects, including overlapping sources of poison", async () => {
+const statusId = `${MODULE_ID}-drunk`;
+const bottle = `modules/${MODULE_ID}/assets/drunk.svg`;
+
+beforeEach(() => {
+  globalThis.CONST = { ...globalThis.CONST, ACTIVE_EFFECT_SHOW_ICON: { ALWAYS: 2 } };
   globalThis.game = {
     time: { worldTime: 100 },
     i18n: { format: (_key, { level }) => `Drunk ${level}`, localize: (key) => key }
   };
+});
+
+test("sobering up removes only alcohol's own effects, including overlapping sources of poison", async () => {
   globalThis.getDocumentClass = () => ({
     fromStatusEffect: async (status) => ({
       toObject: () => ({ _id: status, type: "condition", statuses: [status] })
     })
   });
-  const external = { getFlag: () => undefined, statuses: ["poisoned"] };
+  const external = { getFlag: () => undefined, statuses: new Set(["poisoned"]) };
   const actor = {
     effects: [external],
     createEmbeddedDocuments(_type, [data]) {
       assert.equal(data._id, undefined);
       this.effects.push({
         ...data,
+        statuses: new Set(data.statuses),
         duration: data.duration ?? {},
         getFlag: (scope, key) => data.flags[scope]?.[key],
         delete() {
@@ -30,8 +38,12 @@ test("sobering up removes only alcohol's own effects, including overlapping sour
   };
   await syncDrunkennessEffects(actor, { level: 6, hangoverUntil: 3700 }, true);
   const effects = [...actor.effects];
-  assert.equal(effects.filter((effect) => effect.statuses?.includes("poisoned")).length, 3);
-  assert.equal(effects.filter((effect) => effect.statuses?.includes("unconscious")).length, 1);
+  const drunk = effects.find((effect) => effect.statuses.has(statusId));
+  assert.equal(drunk.getFlag(MODULE_ID, "drunkennessLevel"), 6);
+  assert.equal(drunk.img, bottle);
+  assert.equal(drunk.showIcon, CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS);
+  assert.equal(effects.filter((effect) => effect.statuses.has("poisoned")).length, 3);
+  assert.equal(effects.filter((effect) => effect.statuses.has("unconscious")).length, 1);
   await syncDrunkennessEffects(actor, { level: 6, hangoverUntil: 3700 }, true);
   assert.deepEqual(actor.effects, effects);
   await syncDrunkennessEffects(actor, { level: 0, hangoverUntil: 3700 }, true);
@@ -42,4 +54,24 @@ test("sobering up removes only alcohol's own effects, including overlapping sour
   game.time.worldTime = 3700;
   await syncDrunkennessEffects(actor, { level: 0, hangoverUntil: 3700 }, true);
   assert.deepEqual(actor.effects, [external]);
+});
+
+test("an existing level effect gains the bottle without changing its level or creating a second effect", async () => {
+  const existing = {
+    statuses: new Set(),
+    duration: {},
+    flags: { [MODULE_ID]: { drunkennessLevel: 2 } },
+    getFlag(scope, key) {
+      return this.flags[scope]?.[key];
+    },
+    update(data) {
+      Object.assign(this, data, { statuses: new Set(data.statuses) });
+    }
+  };
+  const actor = { effects: [existing] };
+  await syncDrunkennessEffects(actor, { level: 2 }, true);
+  assert.deepEqual(existing.statuses, new Set([statusId]));
+  assert.equal(existing.img, bottle);
+  assert.equal(existing.showIcon, CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS);
+  assert.equal(existing.getFlag(MODULE_ID, "drunkennessLevel"), 2);
 });

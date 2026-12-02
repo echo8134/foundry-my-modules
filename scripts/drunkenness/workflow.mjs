@@ -11,6 +11,7 @@ import {
   restedState,
   soberState
 } from "./rules.mjs";
+import { setupDrunkennessPalette } from "./status.mjs";
 
 const FLAG = "drunkenness";
 const PATH = `flags.${MODULE_ID}.${FLAG}`;
@@ -126,13 +127,14 @@ async function handle(request, { user }) {
     !actor.testUserPermission(user, "OWNER") ||
     !Number.isSafeInteger(request.units) ||
     request.units < 0 ||
-    !["correct", "drink", "refresh"].includes(request.action)
+    !["correct", "drink", "refresh", "toggle"].includes(request.action)
   )
     return;
   return enqueue(actor, async () => {
     await reconcile(actor);
     if (!enabled()) return;
     const state = drunkennessState(actor);
+    if (request.action === "toggle") await setLevel(actor, state, state.units, state.level ? 0 : 1, false);
     if (request.action === "drink" && request.units > 0) await countDrink(actor, state, request.units);
     if (
       request.action === "correct" &&
@@ -208,6 +210,7 @@ export function setupDrunkennessWorkflow() {
         }
       });
     }
+    setupDrunkennessPalette((actor) => request(actor, "toggle"));
     CONFIG.queries[TAB_QUERY] = () => game.socket.id;
     CONFIG.queries[QUERY] = (data, context) =>
       data?.tab === game.socket.id ? handle(data, context) : new Promise(() => {});
