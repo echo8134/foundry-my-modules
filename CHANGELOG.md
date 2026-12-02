@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.21](https://github.com/echo8134/foundry-my-modules/compare/v0.10.20...v0.10.21) (2026-12-02)
+
+
+### Features
+
+* **quests:** show a quest to selected players from its window menu ([#115](https://github.com/echo8134/foundry-my-modules/issues/115)) ([e2cc521](https://github.com/echo8134/foundry-my-modules/commit/e2cc521c77e03cfbc1ada949816797ea75b689ae))
+
 ## [0.10.20](https://github.com/echo8134/foundry-my-modules/compare/v0.10.19...v0.10.20) (2026-12-02)
 
 
