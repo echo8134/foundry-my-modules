@@ -5,9 +5,11 @@ import { checkQuestDesign } from "./quest-design.mjs";
 
 const LOG = ".my-quest-log";
 const QUESTS_CONTROL = "#scene-controls-layers button[data-control=quests]";
-const NAME = "Das Fieberkraut";
-const PUBLIC = "Finde das Fieberkraut";
-const SECRET = "Befrage die Spionin";
+const NAME = "Das Fieberkraut für die Reisenden in der Wintersonnenwendpilgerherberge am Nordufer";
+const PUBLIC =
+  "Finde das Fieberkraut am anderen Ufer des Flusses und bringe es vor Sonnenaufgang zu Carolyn, damit sie den erkrankten Reisenden im Dorf helfen kann.";
+const SECRET =
+  "Befrage die Spionin nach dem Boot, das letzte Nacht vor der Mühle angelegt hat, und finde heraus, wer die verschlossene Truhe an die Apothekerin übergeben hat.";
 const DESCRIPTION = "Carolyn braucht Hilfe.";
 const NOTES = "Das Versteck liegt unter der Mühle.";
 
@@ -49,6 +51,49 @@ async function screenshot(page, name) {
   await page.screenshot({ path: joinPath(directory, name) });
 }
 
+async function assertWrapped(page, selector) {
+  const layout = await page.$eval(selector, (text) => {
+    const row = text.closest(".quest-objective, .quest-reward");
+    const { top } = text.getBoundingClientRect();
+    return {
+      width: text.clientWidth,
+      scrollWidth: text.scrollWidth,
+      height: text.clientHeight,
+      scrollHeight: text.scrollHeight,
+      fontSize: Number.parseFloat(getComputedStyle(text).fontSize),
+      rowFits: !row || row.scrollWidth <= row.clientWidth + 1,
+      controlsAtTop:
+        !row || [...row.children].every((control) => Math.abs(control.getBoundingClientRect().top - top) < 8)
+    };
+  });
+  assert(
+    layout.width > 0 &&
+      layout.scrollWidth <= layout.width + 1 &&
+      layout.scrollHeight <= layout.height + 1 &&
+      layout.height >= 2 * layout.fontSize &&
+      layout.rowFits &&
+      layout.controlsAtTop,
+    `${selector}: ${JSON.stringify(layout)}`
+  );
+  return layout.height;
+}
+
+async function assertSheetWrap(page, sheet, selector) {
+  const appId = sheet.slice(1);
+  const width = await page.evaluate((id) => foundry.applications.instances.get(id).position.width, appId);
+  const regular = await assertWrapped(page, selector);
+  const resize = (width) =>
+    page.evaluate((id, width) => foundry.applications.instances.get(id).setPosition({ width }), appId, width);
+  try {
+    for (const width of [360, 200]) {
+      await resize(width);
+      assert((await assertWrapped(page, selector)) > regular, `${selector} did not wrap further at ${width}px`);
+    }
+  } finally {
+    await resize(width);
+  }
+}
+
 async function checkTracker(gm, player, questId, sheet, visibleId, hiddenId) {
   const tracker = "#my-quest-tracker";
   const tracked = `${tracker} [data-quest-id="${questId}"]`;
@@ -58,6 +103,8 @@ async function checkTracker(gm, player, questId, sheet, visibleId, hiddenId) {
   await player.waitForSelector(goal, { visible: true });
   assert((await player.$eval(tracked, (node) => node.textContent)).includes(NAME), "active quest missing");
   assert((await player.$eval(goal, (node) => node.textContent)).includes(PUBLIC), "open objective missing");
+  await assertWrapped(player, goal);
+  await assertWrapped(player, toggle);
   assert(!(await player.$(`${tracked} [data-objective-id="${hiddenId}"]`)), "hidden objective in tracker");
   await player.mouse.move(12, 740);
   await screenshot(player, "tracker.png");
@@ -598,6 +645,12 @@ await run(async () => {
       assert(observer, "the player did not receive observer ownership");
     });
 
+    await check("the full objective wraps for GM and player when the sheet narrows", async () => {
+      const objective = `${sheet} [data-objective-id="${visibleId}"] .objective-text`;
+      await assertSheetWrap(gm, sheet, objective);
+      await assertSheetWrap(player, sheet, objective);
+    });
+
     await check("an unrelated bridge update preserves the giver name the GM is typing", async () => {
       const giver = `${sheet} input[name=giver]`;
       await gm.bringToFront();
@@ -654,6 +707,7 @@ await run(async () => {
       const first = `${sheet} [data-objective-id="${visibleId}"]`;
       await click(gm, `${second} [data-action=indent]`);
       await gm.waitForSelector(`${second}[data-parent-id="${visibleId}"]`);
+      await assertSheetWrap(gm, sheet, `${second} .objective-text`);
       await click(gm, `${second} [data-action=outdent]`);
       await gm.waitForSelector(`${second}[data-parent-id=""]`);
       await gm.evaluate(
@@ -817,11 +871,20 @@ await run(async () => {
     await check("text rewards stay on the sheet and retain their visibility across imports", async () => {
       await click(gm, `${sheet} [data-action=addReward]`);
       const label = await gm.evaluate(() => game.i18n.localize("MY_MODULES.Quests.NewReward"));
-      const field = await gm.waitForSelector(`${sheet} [name=rewardText][value="${label}"]`);
+      const field = await waitFor(
+        gm,
+        (s, label) => [...document.querySelectorAll(`${s} [name=rewardText]`)].find((input) => input.value === label),
+        sheet,
+        label
+      );
       const id = await field.evaluate((input) => input.closest("[data-reward-id]").dataset.rewardId);
       const reward = `${sheet} [data-reward-id="${id}"]`;
-      await change(gm, `${reward} [name=rewardText]`, "A favour from Carolyn");
-      await waitFor(player, (s) => document.querySelector(s)?.textContent.includes("A favour from Carolyn"), reward);
+      const favour =
+        "Carolyn offers the travellers a room above her shop and enough medicine to supply everyone in their caravan for the whole journey through the mountains.";
+      await change(gm, `${reward} [name=rewardText]`, favour);
+      await waitFor(player, (s, value) => document.querySelector(s)?.textContent.includes(value), reward, favour);
+      await assertSheetWrap(gm, sheet, `${reward} [name=rewardText]`);
+      await assertSheetWrap(player, sheet, `${reward} .reward-label`);
       await click(gm, `${reward} [data-action=toggleRewardLock]`);
       await gm.waitForSelector(`${reward} [data-action=toggleRewardLock][aria-pressed=false]`);
       assert(!(await player.$eval(reward, (element) => element.draggable)), "text reward became draggable");
@@ -839,7 +902,7 @@ await run(async () => {
         questId,
         id
       );
-      await gm.waitForSelector(`${reward} input[value="Updated favour"]`);
+      await waitFor(gm, (s) => document.querySelector(`${s} [name=rewardText]`)?.value === "Updated favour", reward);
       assert(await gm.$(`${reward} [data-action=toggleRewardHidden][aria-pressed=true]`), "import revealed reward");
       assert(await gm.$(`${reward} [data-action=toggleRewardLock][aria-pressed=false]`), "import relocked reward");
       await click(gm, `${reward} [data-action=deleteReward]`);

@@ -2,6 +2,7 @@ import german from "../lang/de.json" with { type: "json" };
 import english from "../lang/en.json" with { type: "json" };
 import { showsDeathSaves } from "./action-hud/death-saves.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { kitStableEffect } from "./healer-kit.mjs";
 import { configureHiddenRolls, HIDDEN, hidesDeathResults, setupHiddenDeathSaves } from "./hidden-death-saves.mjs";
 
 const SETTING = "privateDeathSaves";
@@ -36,9 +37,13 @@ export function canViewDeathTray(actor) {
 }
 
 function updateDeathTray(sheet) {
+  sheet.element.classList.toggle("my-kit-stable", !!kitStableEffect(sheet.actor)?.active);
   sheet.element.classList.toggle("my-hidden-death-counters", hidesDeathResults(sheet.actor));
   if (sheet.actor.type === "character")
-    sheet.element.classList.toggle("my-private-death-tray", !canViewDeathTray(sheet.actor));
+    sheet.element.classList.toggle(
+      "my-private-death-tray",
+      selectedRecipientId() === HIDDEN || !canViewDeathTray(sheet.actor)
+    );
 }
 
 function refreshDeathTrays() {
@@ -146,6 +151,7 @@ async function ensureJournal() {
 }
 
 function configureDeathSave(config, _dialog, message) {
+  if (kitStableEffect(config.subject)?.active) return false;
   if (hidesDeathResults(config.subject) || foundry.utils.getProperty(message.data, FLAG) === HIDDEN) {
     if (!showsDeathSaves(config.subject)) return false;
     message.create = false;

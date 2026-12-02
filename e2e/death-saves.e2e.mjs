@@ -319,14 +319,15 @@ function fixedDie(player, value, interactive = false) {
   );
 }
 
-async function checkHiddenSaves(clients, actorId, { button, skull, badge, scene }) {
+async function checkHiddenSaves(clients, actorId, { skull, badge, scene }) {
   const [gm, player] = clients;
   const heal = () => gm.evaluate((id) => game.actors.get(id).update({ "system.attributes.hp.value": 1 }), actorId);
   const openSheet = (page) =>
     page.evaluate(async (id) => {
       const sheet = game.actors.get(id).sheet;
       await sheet.render({ force: true });
-      if (!sheet.element.querySelector(".death-tray.open")) sheet.element.querySelector(".death-tab")?.click();
+      const tab = sheet.element.querySelector(".death-tab");
+      if (tab?.checkVisibility() && !sheet.element.querySelector(".death-tray.open")) tab.click();
     }, actorId);
   const checkCounters = async () => {
     await Promise.all(clients.map(openSheet));
@@ -435,9 +436,9 @@ async function checkHiddenSaves(clients, actorId, { button, skull, badge, scene 
     await heal();
     await reset(player, actorId);
     await checkCounters();
-    await roll(14, button);
-    await checkChat();
     await player.evaluate((id) => game.actors.get(id).sheet.close({ animate: false }), actorId);
+    await roll(14, skull);
+    await checkChat();
     await roll(1, skull);
     await checkChat();
     await waitFor(
@@ -456,6 +457,7 @@ async function checkHiddenSaves(clients, actorId, { button, skull, badge, scene 
       ui.sidebar.changeTab("chat", "primary");
     }, scene);
     await checkCounters();
+    await player.waitForSelector(".death-tray.open .death-tab", { visible: true });
     await checkChat();
     await player.evaluate((id) => {
       globalThis.pendingTestSave = game.actors.get(id).rollDeathSave();
@@ -646,6 +648,48 @@ await run(async () => {
       await assertSheetAudience(clients, actorId, [otherGM, player]);
       await setRecipient(gm, clients, recipient);
       await assertSheetAudience(clients, actorId, [gm, player]);
+    });
+
+    await check("Hidden hides the sheet's skull and centers the bottle at full and zero HP", async () => {
+      const drinks = (value) => gm.evaluate((m, on) => game.settings.set(m, "drunkenness", on), MODULE_ID, value);
+      const previous = await gm.evaluate((m) => game.settings.get(m, "drunkenness"), MODULE_ID);
+      try {
+        await drinks(true);
+        await gm.locator(".death-tab").click();
+        await gm.waitForSelector(".death-tray.open");
+        await setRecipient(gm, clients, "hidden");
+        for (const hp of [10, 0]) {
+          await gm.evaluate(
+            (id, value) => game.actors.get(id).update({ "system.attributes.hp.value": value }),
+            actorId,
+            hp
+          );
+          await assertSheetAudience(clients, actorId, []);
+          for (const page of [gm, player]) {
+            await waitFor(
+              page,
+              (id, value) => {
+                const actor = game.actors.get(id);
+                const bottle = actor.sheet.element.querySelector(".my-drunkenness-tab");
+                if (actor.system.attributes.hp.value !== value || !bottle?.checkVisibility()) return false;
+                const tab = bottle.getBoundingClientRect();
+                const card = bottle.closest(".card").getBoundingClientRect();
+                const center = card.left + card.width / 2;
+                return Math.abs(tab.left + tab.width / 2 - center) < 1 && Math.abs(tab.top - card.bottom) < 3;
+              },
+              actorId,
+              hp
+            );
+          }
+        }
+        await setRecipient(gm, clients, "off");
+        await assertSheetAudience(clients, actorId, clients);
+        await setRecipient(gm, clients, "hidden");
+        await setRecipient(gm, clients, recipient);
+        await assertSheetAudience(clients, actorId, [gm, player]);
+      } finally {
+        await drinks(previous);
+      }
     });
 
     await check("assigning a shared character hides its counters from the other owner", async () => {
@@ -883,7 +927,7 @@ await run(async () => {
             await reset(player, actorId, 2);
           }
         }
-        await checkHiddenSaves(clients, actorId, { button, skull, badge, scene: tokens.scene });
+        await checkHiddenSaves(clients, actorId, { skull, badge, scene: tokens.scene });
         await setRecipient(gm, clients, recipient);
       } finally {
         await displays(originalDisplay);
