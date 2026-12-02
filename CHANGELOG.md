@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.17](https://github.com/echo8134/foundry-my-modules/compare/v0.10.16...v0.10.17) (2026-12-02)
+
+
+### Features
+
+* **drunkenness:** add a bottle to the token palette and character sheet ([#104](https://github.com/echo8134/foundry-my-modules/issues/104)) ([061e0af](https://github.com/echo8134/foundry-my-modules/commit/061e0af2bae93de2aa92b92977719d87860aec72))
+
 ## [0.10.16](https://github.com/echo8134/foundry-my-modules/compare/v0.10.15...v0.10.16) (2026-12-01)
 
 
