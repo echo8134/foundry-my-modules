@@ -1,20 +1,20 @@
+import { checkAlcoholToggle, checkCapacity, checkDrinkDesigns, HUD } from "./drunkenness-controls.mjs";
 import { assert, check, join, joinGamemaster, MODULE_ID, PLAYER_NAME, run, waitFor } from "./harness.mjs";
 
-const HUD = "#my-action-hud .my-drunkenness";
 const DIALOG = ".my-drunkenness-dialog";
 const BOTTLE = '#token-hud .status-effects [data-status-id="foundry-my-modules-drunk"]';
 const HOUR = 3600;
 
-async function submit(page, row, action, units, level) {
+async function drinkOne(page, row) {
   await page.bringToFront();
-  await page.locator(`${row} [data-drink-action="${action}"]`).click();
-  const field = page.locator(`${DIALOG} input[name="units"]`);
-  if (action === "drink") {
-    const initial = await field.map((input) => input.value).wait();
-    assert(initial === "1", `new drink defaults to ${initial} units`);
-  }
-  await field.fill(String(units));
-  if (action === "correct") await page.locator(`${DIALOG} input[name="level"]`).fill(String(level));
+  await page.locator(`${row} [data-drink-action="drink"]`).click();
+}
+
+async function correct(page, row, units, level) {
+  await page.bringToFront();
+  await page.locator(`${row} [data-drink-action="correct"]`).click();
+  await page.locator(`${DIALOG} input[name="units"]`).fill(String(units));
+  await page.locator(`${DIALOG} input[name="level"]`).fill(String(level));
   await page.locator(`${DIALOG} button[data-action="confirm"]`).click();
   await page.waitForSelector(DIALOG, { hidden: true });
 }
@@ -51,7 +51,10 @@ await run(async () => {
   const playerSettings = await player.evaluate(
     (id) =>
       Object.fromEntries(
-        ["actionHudEnabled", "actionHudAlwaysShowCharacter"].map((key) => [key, game.settings.get(id, key)])
+        ["actionHudEnabled", "actionHudAlwaysShowCharacter", "showAlcoholHud", "actionHudDesign"].map((key) => [
+          key,
+          game.settings.get(id, key)
+        ])
       ),
     MODULE_ID
   );
@@ -101,7 +104,9 @@ await run(async () => {
       canvas.tokens.releaseAll();
       await game.settings.set(id, "actionHudEnabled", true);
       await game.settings.set(id, "actionHudAlwaysShowCharacter", true);
+      await game.settings.set(id, "showAlcoholHud", false);
     }, MODULE_ID);
+    await checkAlcoholToggle(player, gm, actorId);
     const [gmWindow, playerWindow] = await Promise.all(
       [gm, player].map((page) =>
         page.evaluate(async (id) => {
@@ -135,8 +140,7 @@ await run(async () => {
           )
         )
       );
-      if (units || level) await expectRow(player, HUD, units, level);
-      else await player.waitForSelector(HUD, { hidden: true });
+      await expectRow(player, HUD, units, level);
     };
     const saves = () =>
       gm.evaluate(
@@ -183,7 +187,10 @@ await run(async () => {
         await page.keyboard.press("Enter");
         await expectRow(page, `${window} .my-drunkenness-tray.open .my-drunkenness`, 0, 0);
         await page.keyboard.press("Tab");
-        assert(await page.evaluate(() => document.activeElement?.dataset.drinkAction === "drink"), "Tab skipped Drink");
+        assert(
+          await page.evaluate(() => !!document.activeElement?.closest(".my-drunkenness")),
+          "Tab skipped the open bottle drawer"
+        );
         await page.locator(`${window} .death-tab`).click();
         await page.waitForSelector(`${window} .death-tray.open`);
         await page.waitForSelector(`${bottle}[aria-expanded="false"]`);
@@ -193,6 +200,20 @@ await run(async () => {
       }
     });
 
+    await checkDrinkDesigns(player, sheet);
+    await check("the player sees one-glass and amount controls and can read the stage in the HUD", async () => {
+      for (const row of [sheet, HUD]) {
+        assert(!(await player.$(`${row} [data-drink-action="correct"]`)), "player saw a correction control");
+        const buttons = await player.$$eval(`${row} [data-drink-action]`, (els) =>
+          els.map((el) => el.textContent.trim())
+        );
+        assert(buttons.includes("One more glass …") && buttons.includes("Amount …"), JSON.stringify(buttons));
+      }
+      const quick = await gm.$eval(`${gmSheet} [data-drink-action="drink"]`, (el) => el.textContent.trim());
+      assert(quick === "Noch ein Glas …", `German quick drink label: ${quick}`);
+      await player.locator(`${HUD} .drink-stage summary`).click();
+      await player.waitForSelector(`${HUD} .drink-effects`, { visible: true });
+    });
     await otherGM.evaluate(async (id) => {
       const token = canvas.tokens.get(id);
       canvas.pan({ ...token.center, scale: 1 });
@@ -248,18 +269,34 @@ await run(async () => {
       }
     );
 
+    await check("the player's open amount preview follows corrections from the GM", async () => {
+      await player.bringToFront();
+      await player.locator(`${HUD} [data-drink-action="amount"]`).click();
+      const preview = `${DIALOG} .drink-preview`;
+      await waitFor(player, (s) => document.querySelector(s)?.textContent === "No saving throw", preview);
+      await correct(gm, gmSheet, 2, 0);
+      await waitFor(player, (s) => document.querySelector(s)?.textContent.includes("13–14"), preview);
+      await correct(gm, gmSheet, 0, 0);
+      await waitFor(player, (s) => document.querySelector(s)?.textContent === "No saving throw", preview);
+      await player.bringToFront();
+      await player.locator(`${DIALOG} [data-action="cancel"]`).click();
+    });
+
     await check("one player drink counts once from the sheet or HUD with two GM sessions open", async () => {
       await expectCounters(0, 0);
-      assert(!(await player.$(`${sheet} [data-drink-action="correct"]`)), "player saw the GM correction");
-      await submit(player, sheet, "drink", 1);
+      await checkCapacity(player, [sheet, HUD], 0, "2 units left without a save");
+      await drinkOne(player, sheet);
       await expectCounters(1, 0);
-      await submit(player, HUD, "drink", 1);
+      await checkCapacity(player, [sheet, HUD], 1, "1 unit left without a save");
+      await drinkOne(player, HUD);
       await expectCounters(2, 0);
+      await checkCapacity(player, [sheet, HUD], 2, "Next unit: CON save DC 13");
+      await checkCapacity(gm, [gmSheet], 2, "Nächste Einheit: KON-Rettungswurf SG 13");
       assert((await saves()).length === 0, "a free unit triggered a saving throw");
     });
 
     await check("the third unit tests DC 13 and gives advantage on Charisma checks", async () => {
-      await submit(player, sheet, "drink", 1);
+      await drinkOne(player, sheet);
       await expectCounters(3, 1);
       await expectBottle(true);
       const rolls = await saves();
@@ -281,8 +318,31 @@ await run(async () => {
     });
 
     await check("a two-unit cocktail with one failure adds two levels and replaces Charisma advantage", async () => {
-      await submit(player, HUD, "drink", 2);
+      await player.bringToFront();
+      await player.locator(`${HUD} [data-drink-action="amount"]`).click();
+      const field = player.locator(`${DIALOG} input[name="units"]`);
+      const initial = await field.map((el) => el.value).wait();
+      assert(initial === "2", `default cocktail quantity: ${initial}`);
+      for (const [amount, expected] of [
+        ["1", [14]],
+        ["2", [14, 15]]
+      ]) {
+        await field.fill(amount);
+        const preview = await player.$eval(`${DIALOG} .drink-preview`, (el) => el.textContent);
+        assert(
+          JSON.stringify(preview.match(/\d+/g)?.map(Number)) === JSON.stringify(expected),
+          `preview for ${amount} units: ${preview}`
+        );
+      }
+      await player.locator(`${DIALOG} button[data-action="confirm"]`).click();
+      await player.waitForSelector(DIALOG, { hidden: true });
       await expectCounters(5, 3);
+      await player.waitForSelector(`${HUD} .drink-stage[open]`);
+      for (const row of [sheet, HUD]) {
+        const effects = await player.$eval(`${row} .drink-effects`, (el) => el.textContent);
+        assert(effects.includes("Dexterity") && effects.includes("Charisma and Wisdom"), effects);
+        assert(!effects.includes("Advantage on Charisma checks."), `obsolete benefit in level 3: ${effects}`);
+      }
       const dcs = (await saves()).map(({ dc }) => dc);
       assert(dcs.join(",") === "13,14,15", JSON.stringify(dcs));
       const modes = await player.evaluate(async (id) => {
@@ -304,7 +364,7 @@ await run(async () => {
       await otherGM.locator(BOTTLE).click();
       await expectCounters(5, 0);
       await expectBottle(false);
-      await submit(gm, gmSheet, "correct", 5, 4);
+      await correct(gm, gmSheet, 5, 4);
       await expectCounters(5, 4);
       await waitFor(
         player,
@@ -316,6 +376,10 @@ await run(async () => {
       );
       await advance(gm, 4 * HOUR);
       await expectCounters(5, 2);
+      const stage = await gm.$eval(`${gmSheet} .drink-stage summary`, (el) => el.textContent);
+      assert(stage.includes("2") && stage.includes("Wankend"), `level 2 label: ${stage}`);
+      const effects = await gm.$eval(`${gmSheet} .drink-effects`, (el) => el.textContent);
+      assert(effects.includes("Vorteil auf Charismawürfe") && effects.includes("Geschicklichkeitswürfe"), effects);
       await waitFor(player, (id) => game.actors.get(id).system.attributes.movement.speeds.walk === 30, actorId);
     });
 
@@ -336,10 +400,15 @@ await run(async () => {
     await gmDevice.close();
     await check("level six grants no rest benefits and waking adds one exhaustion", async () => {
       await setWorld(gm, "hangover", false);
-      await submit(gm, gmSheet, "correct", 5, 5);
+      await correct(gm, gmSheet, 5, 5);
       await status("poisoned", true);
-      await submit(player, HUD, "drink", 1);
+      await drinkOne(player, HUD);
       await expectCounters(6, 6);
+      for (const row of [sheet, HUD]) {
+        for (const action of ["drink", "amount"]) {
+          assert(await player.$(`${row} [data-drink-action="${action}"]:disabled`), `active ${action} at level six`);
+        }
+      }
       await status("unconscious", true);
       await gm.evaluate((id) => game.actors.get(id).update({ "system.attributes.hp.value": 1 }), actorId);
       const delay = await gm.evaluate(
@@ -370,7 +439,7 @@ await run(async () => {
       "the world switch removes drunkenness controls and effects but preserves unrelated poison",
       async () => {
         await gm.evaluate((id) => game.actors.get(id).toggleStatusEffect("poisoned", { active: true }), actorId);
-        await submit(gm, gmSheet, "correct", 3, 4);
+        await correct(gm, gmSheet, 3, 4);
         await expectCounters(3, 4);
         await gm.evaluate((id) => canvas.hud.token.bind(canvas.tokens.get(id)).then(() => true), tokenId);
         await gm.waitForSelector(BOTTLE);
@@ -416,7 +485,7 @@ await run(async () => {
           );
           await setWorld(gm, "hangover", true);
           for (const autoRest of [true, false]) {
-            await submit(gm, gmSheet, "correct", 5, 3);
+            await correct(gm, gmSheet, 5, 3);
             await expectCounters(5, 3);
             const count = (await saves()).length;
             await gm.evaluate(
@@ -484,10 +553,28 @@ await run(async () => {
       }
     );
 
-    await check("an unlinked NPC sobers up independently of its base actor", async () => {
-      const npcId = await gm.evaluate(async () => (await Actor.create({ name: "E2E Bartender", type: "npc" })).id);
+    await check("an unlinked NPC sobers up independently and observers cannot use its controls", async () => {
+      const npcId = await gm.evaluate(
+        async (name) =>
+          (
+            await Actor.create({
+              name: "E2E Bartender",
+              type: "npc",
+              ownership: { [game.users.getName(name).id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }
+            })
+          ).id,
+        PLAYER_NAME
+      );
       let sceneId;
       try {
+        await waitFor(player, (id) => game.actors.has(id), npcId);
+        const observerSheet = await player.evaluate(async (id) => {
+          const actor = game.actors.get(id);
+          await actor.sheet.render({ force: true });
+          return `#${CSS.escape(actor.sheet.id)}`;
+        }, npcId);
+        await player.waitForSelector(`${observerSheet} .sidebar`, { visible: true });
+        assert(!(await player.$(`${observerSheet} .my-drunkenness`)), "observer saw NPC drink controls");
         sceneId = await gm.evaluate(async (id) => {
           const token = await game.actors
             .get(id)
@@ -499,7 +586,7 @@ await run(async () => {
           await actor.sheet.render({ force: true });
           return `#${CSS.escape(actor.sheet.id)} .my-drunkenness`;
         }, sceneId);
-        await submit(gm, row, "correct", 3, 2);
+        await correct(gm, row, 3, 2);
         await gm.waitForSelector(`${row}[data-level="2"]`);
         await advance(gm, 4 * HOUR);
         await gm.waitForSelector(`${row}[data-units="3"][data-level="0"]`);

@@ -19,6 +19,7 @@ import { quests, setupQuestLog } from "./quests/log.mjs";
 import { setupQuestTracker } from "./quests/tracker.mjs";
 import { setupSafetyTools } from "./safety/window.mjs";
 import { setupSoundboard } from "./soundboard.mjs";
+import { setupTableTools } from "./table-tools.mjs";
 import { setupTiles } from "./tiles.mjs";
 import { getVariants, setVariant } from "./variants.mjs";
 import { setupWoundStages } from "./wounds/settings.mjs";
@@ -43,6 +44,7 @@ setupQuestLog();
 setupQuestTracker();
 setupSafetyTools();
 setupSoundboard();
+setupTableTools();
 setupTiles();
 setupWoundStages();
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { MODULE_ID } from "../scripts/constants.mjs";
-import { syncDrunkennessEffects } from "../scripts/drunkenness/effects.mjs";
+import { stageDescriptions, syncDrunkennessEffects } from "../scripts/drunkenness/effects.mjs";
 
 const statusId = `${MODULE_ID}-drunk`;
 const bottle = `modules/${MODULE_ID}/assets/drunk.svg`;
@@ -12,6 +12,14 @@ beforeEach(() => {
     time: { worldTime: 100 },
     i18n: { format: (_key, { level }) => `Drunk ${level}`, localize: (key) => key }
   };
+});
+
+test("the stage summary shows cumulative effects and drops Charisma advantage at level three", () => {
+  const stages = (...levels) => levels.map((level) => `MY_MODULES.Drunkenness.Stage${level}`);
+  assert.deepEqual(stageDescriptions(0), []);
+  assert.deepEqual(stageDescriptions(2), stages(1, 2));
+  assert.deepEqual(stageDescriptions(3), stages(2, 3));
+  assert.deepEqual(stageDescriptions(6), stages(2, 3, 4, 5, 6));
 });
 
 test("sobering up removes only alcohol's own effects, including overlapping sources of poison", async () => {

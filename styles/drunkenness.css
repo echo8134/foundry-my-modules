@@ -1,74 +1,185 @@
 .my-drunkenness {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  font-size: var(--font-size-12);
-  text-align: center;
+  --drink-border: var(--hud-menu-border, #987e53);
+  --drink-ink: var(--hud-menu-text, #34281e);
+  --drink-accent: var(--hud-menu-emphatic, #603f23);
+  --drink-hover: var(--hud-menu-highlight, #dbc59d);
+  --drink-paper: linear-gradient(#f1e0bdae, #efdfbeb8), #e4d4b5 url("../assets/quests/parchment.webp") center / cover;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--drink-border);
+  border-radius: 4px;
+  background: var(--drink-paper);
+  color: var(--drink-ink);
+  font: var(--font-size-12) / 1.3 var(--font-body);
+  overflow-wrap: anywhere;
 }
 
-.my-drunkenness button {
+.my-drunkenness.menu-design {
+  --drink-paper: var(--hud-menu-background);
+}
+
+:where(.my-drunkenness) .drink-summary,
+:where(.my-drunkenness) .drink-limit,
+:where(.my-drunkenness) .drink-actions,
+:where(.my-drunkenness) .drink-cups {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+
+:where(.my-drunkenness) .drink-title {
+  color: var(--drink-accent);
+  font:
+    1rem / 1.1 "Quest Fell SC",
+    Georgia,
+    serif;
+}
+
+.my-drunkenness.menu-design .drink-title {
+  font: inherit;
+  font-weight: 700;
+}
+
+:where(.my-drunkenness) .drink-title i {
+  font-size: 0.8em;
+}
+
+:where(.my-drunkenness) .drink-summary .drink-count {
+  order: 1;
+  width: 100%;
+}
+
+.my-drunkenness button,
+#my-action-hud .my-drunkenness button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   flex: none;
-  width: 1.65rem;
-  height: 1.65rem;
-  padding: 0.2rem;
-  color: inherit;
+  width: auto;
+  height: auto;
+  min-height: 1.45rem;
+  padding: 2px 6px;
+  border: 1px solid var(--drink-border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--drink-ink);
+  font: inherit;
+  text-shadow: none;
+  text-transform: none;
+}
+
+.my-drunkenness button > i {
+  margin: 0;
+}
+
+.my-drunkenness [data-drink-action="correct"],
+#my-action-hud .my-drunkenness [data-drink-action="correct"] {
+  margin-inline-start: auto;
+  padding-inline: 2px;
+  border-color: transparent;
+}
+
+.my-drunkenness [data-drink-action="drink"],
+#my-action-hud .my-drunkenness [data-drink-action="drink"] {
+  background: var(--drink-hover);
+  color: var(--drink-accent);
+  font-weight: 600;
+}
+
+.my-drunkenness :is(button:enabled, summary):is(:hover, :focus-visible),
+#my-action-hud .my-drunkenness button:enabled:is(:hover, :focus-visible) {
+  background: var(--drink-hover);
+  color: var(--drink-accent);
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+:where(.my-drunkenness) .drink-cups {
+  gap: 3px 5px;
+  color: var(--drink-accent);
+}
+
+:where(.my-drunkenness) .drink-cups:empty {
+  display: none;
+}
+
+:where(.my-drunkenness) .drink-cup {
+  position: relative;
+  width: 0.72rem;
+  height: 0.65rem;
+  margin-right: 0.15rem;
+  border: 1.5px solid currentColor;
+  border-radius: 1px 1px 3px 3px;
+}
+
+:where(.my-drunkenness) .drink-cup::after {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: 0.25rem;
+  height: 0.35rem;
+  border: 1px solid currentColor;
+  border-radius: 0 3px 3px 0;
+  content: "";
+}
+
+:where(.my-drunkenness) .drink-cup.filled {
+  background: currentColor;
+}
+
+:where(.my-drunkenness) .drink-stage {
+  min-width: 0;
+}
+
+:where(.my-drunkenness) .drink-stage summary {
+  width: fit-content;
+  color: var(--drink-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(.my-drunkenness) .drink-effects {
+  margin: 3px 0 0;
+  padding-inline-start: 1.2em;
+}
+
+:where(.my-drunkenness) .drink-effects li + li {
+  margin-top: 2px;
 }
 
 .my-drunkenness-tray {
-  --lip: 6px;
-  --tray-height: 72px;
   position: absolute;
-  top: calc(100% - var(--tray-height));
+  top: calc(100% - 2px);
   display: flex;
   width: 100%;
   flex-direction: column;
   align-items: center;
-  padding: 0 8px;
-  transform: translateZ(-1px);
-  transition: top 450ms cubic-bezier(0.36, 0, 0.66, -0.56);
+  padding-inline: 6px;
   pointer-events: none;
+}
+
+.my-drunkenness-tray.open {
+  position: relative;
+  top: auto;
+  padding: 4px 6px;
 }
 
 .my-drunkenness-tray .my-drunkenness {
-  position: relative;
   width: 100%;
-  height: calc(var(--tray-height) - 2px);
-  flex-wrap: wrap;
-  align-content: center;
-  gap: 0 0.4rem;
-  padding: var(--lip) 0.6rem 0;
-  border-radius: 0 0 5px 5px;
-  background: black;
-  box-shadow: 0 0 6px var(--color-shadow-dark);
-  color: var(--dnd5e-color-gold);
   pointer-events: auto;
 }
 
-.my-drunkenness-tray .my-drunkenness::after {
-  position: absolute;
-  inset: calc(6px + var(--lip)) 6px 6px;
-  border: 1px solid var(--dnd5e-color-gold);
-  border-radius: 4px;
-  content: "";
-  pointer-events: none;
-}
-
-.my-drunkenness-tray .my-drunkenness > span {
-  order: -1;
-  width: 100%;
-}
-
-.my-drunkenness-tray .my-drunkenness button {
-  transition-property: background-color, color, box-shadow;
-}
-
-.my-drunkenness-tray [data-drink-action="drink"] {
-  width: auto;
+.my-drunkenness-tray:not(.open) .my-drunkenness {
+  display: none;
 }
 
 .my-drunkenness-tab {
-  order: 1;
+  position: absolute;
+  top: 100%;
   pointer-events: auto;
 }
 
@@ -80,45 +191,64 @@
   translate: calc(50% + 1px);
 }
 
-.my-drunkenness-tray.open,
-.sheet:not(.my-private-death-tray) .death-tray.open + .my-drunkenness-tray,
-.dnd5e2.sheet.actor.character .sheet-body .sidebar .card .death-tray:has(+ .my-drunkenness-tray.open) {
-  top: calc(100% - var(--lip));
-}
-
-.my-drunkenness-tray:not(.open) .my-drunkenness,
-.death-tray:has(+ .my-drunkenness-tray.open) .death-saves {
-  visibility: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .my-drunkenness-tray {
-    transition: none;
-  }
+.sheet:not(.my-private-death-tray) .death-tray.open + .my-drunkenness-tray {
+  top: calc(100% + 64px);
 }
 
 #my-action-hud .my-drunkenness {
-  padding: 1px 4px;
-  border: 1px solid var(--hud-menu-border, #887450);
-  border-radius: 4px;
-  background: var(--hud-menu-background, #352922);
-  color: var(--hud-menu-text, #f4e9cf);
+  --drink-ink: var(--hud-menu-text, #f4e9cf);
+  --drink-accent: var(--hud-menu-emphatic, #ffebbc);
+  --drink-hover: var(--hud-menu-highlight, #614d36);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "summary stage" "limit actions";
+  align-items: center;
+  gap: 3px 6px;
+  padding: 4px 6px;
+  background:
+    linear-gradient(#291e18c9, #281e19eb),
+    #3f342c url("../assets/quests/board.webp") center / cover;
 }
 
-#my-action-hud .my-drunkenness button {
-  justify-content: center;
-  min-height: 1.5rem;
-  background: transparent;
-  color: inherit;
+#my-action-hud .my-drunkenness.menu-design {
+  background: var(--hud-menu-background);
 }
 
-#my-action-hud .my-drunkenness button:is(:hover, :focus-visible) {
-  background: var(--hud-menu-highlight, #715a3c);
+#my-action-hud .drink-summary {
+  grid-area: summary;
+}
+
+#my-action-hud .drink-count {
+  order: 0;
+  width: auto;
+}
+
+#my-action-hud .drink-actions {
+  grid-area: actions;
+  justify-content: end;
+}
+
+#my-action-hud .drink-limit {
+  grid-area: limit;
+}
+
+#my-action-hud .drink-stage {
+  grid-area: stage;
+  justify-self: end;
+}
+
+#my-action-hud .my-drunkenness:has(.drink-stage[open]) {
+  grid-template-areas: "summary summary" "limit actions" "stage stage";
+}
+
+#my-action-hud .drink-stage[open] {
+  justify-self: start;
+  max-width: 35rem;
 }
 
 #hotbar > #my-action-hud .my-drunkenness {
   border: 0;
-  border-bottom: 1px solid var(--hud-menu-divider, #887450);
+  border-bottom: 1px solid var(--drink-border);
   border-radius: 0;
   background: none;
 }
