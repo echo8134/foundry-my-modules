@@ -10,13 +10,17 @@ const CONDITIONS = [
   { stage: 6, status: "unconscious", flag: "drunkennessUnconscious" }
 ];
 
+export function stageDescriptions(level) {
+  return Array.from({ length: level }, (_, index) => index + 1)
+    .filter((stage) => stage !== 1 || level < 3)
+    .map((stage) => game.i18n.localize(`${STRINGS}.Stage${stage}`));
+}
+
 function stageText(level) {
-  const stages = Array.from({ length: level }, (_, index) => index + 1);
   return {
     name: game.i18n.format(`${STRINGS}.EffectName`, { level }),
-    description: `<ul>${stages
-      .filter((stage) => stage !== 1 || level < 3)
-      .map((stage) => `<li>${game.i18n.localize(`${STRINGS}.Stage${stage}`)}</li>`)
+    description: `<ul>${stageDescriptions(level)
+      .map((text) => `<li>${text}</li>`)
       .join("")}</ul>`
   };
 }

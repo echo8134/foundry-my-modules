@@ -350,6 +350,7 @@ body > #my-action-hud .hud-effects:has([data-action="endConcentration"]) {
 }
 
 /* Match Foundry's #context-menu theme variables. */
+.my-drunkenness.menu-design,
 #my-action-hud.menu-design,
 #hotbar:has(> #my-action-hud.menu-design) {
   --hud-menu-background: var(--color-cool-5);
@@ -361,7 +362,7 @@ body > #my-action-hud .hud-effects:has([data-action="endConcentration"]) {
 }
 
 :where(body:has(#interface.theme-light), body.theme-light:not(:has(#interface.theme-dark)))
-  :is(#my-action-hud.menu-design, #hotbar:has(> #my-action-hud.menu-design)) {
+  :is(#my-action-hud.menu-design, #hotbar:has(> #my-action-hud.menu-design), .my-drunkenness.menu-design) {
   --hud-menu-background: #d9d8c8;
   --hud-menu-border: #999;
   --hud-menu-divider: #999;

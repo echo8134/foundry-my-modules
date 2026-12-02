@@ -294,7 +294,10 @@ export function setupActionHud() {
       type: String,
       choices: { wood: "MY_MODULES.ActionHud.designWood", menu: "MY_MODULES.ActionHud.designMenu" },
       default: "wood",
-      onChange: refresh
+      onChange: (design) => {
+        refresh();
+        Hooks.callAll(`${MODULE_ID}.actionHudDesignChanged`, design);
+      }
     });
     const storage = game.settings.storage.get("client");
     const legacy = storage.getItem(`${MODULE_ID}.actionHudCombineHotbar`);
