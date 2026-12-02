@@ -362,7 +362,7 @@
   grid-area: 1 / 1;
 }
 
-.my-quest-sheet .quest-sheet-body :where(input[type="text"]) {
+.my-quest-sheet .quest-sheet-body :where(input[type="text"], textarea.objective-text, textarea.reward-label) {
   min-width: 0;
   border: 0;
   border-bottom: 1px dotted var(--rule);
@@ -371,6 +371,13 @@
   box-shadow: none;
   color: inherit;
   font: inherit;
+}
+
+.my-quest-sheet :is(textarea.objective-text, textarea.reward-label) {
+  field-sizing: content;
+  min-width: 5ch;
+  min-height: 0;
+  resize: none;
 }
 
 .my-quest-sheet .quest-sheet-body .quest-title {
@@ -475,7 +482,7 @@
 
 .my-quest-sheet .quest-objective {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.25rem;
   min-height: 2rem;
   margin: 0;
@@ -483,7 +490,7 @@
 }
 
 .my-quest-sheet .quest-objective[data-parent-id]:not([data-parent-id=""]) {
-  margin-inline-start: 1.5rem;
+  margin-inline-start: min(1.5rem, 5%);
 }
 
 .my-quest-sheet .quest-objective .objective-text {
@@ -519,6 +526,10 @@
 .my-quest-sheet .quest-sheet-body button:not(.icon) {
   width: auto;
   font-family: "Quest Fell", Georgia, serif;
+}
+
+.my-quest-sheet :where(.quest-objective, .quest-reward) button.icon {
+  flex-shrink: 1;
 }
 
 .my-quest-sheet .quest-sheet-body button.icon {
@@ -563,7 +574,7 @@
   transform: rotate(35deg);
 }
 
-.my-quest-sheet .quest-sheet-body :is(input, select, button):focus-visible {
+.my-quest-sheet .quest-sheet-body :is(input, select, button, .objective-text, .reward-label):focus-visible {
   outline: 2px solid #77442b;
   outline-offset: 1px;
 }
@@ -607,7 +618,7 @@
 
 .my-quest-sheet .quest-reward {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   min-height: 2.25rem;
   margin: 0;
@@ -623,7 +634,7 @@
   border-radius: 3px;
 }
 
-.my-quest-sheet .quest-reward :is(.reward-label, input) {
+.my-quest-sheet .quest-reward .reward-label {
   flex: 1;
   overflow-wrap: anywhere;
 }

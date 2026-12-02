@@ -1,6 +1,13 @@
 {
   "MY_MODULES.TableTools.Title": "Table Tools",
   "MY_MODULES.TableTools.Alcohol": "Alkohol",
+  "MY_MODULES.HealerKit.Target": "Visiere genau eine Kreatur zum Stabilisieren an.",
+  "MY_MODULES.HealerKit.Dying": "Das Ziel muss leben und bei 0 TP sein.",
+  "MY_MODULES.HealerKit.Stable": "Das Ziel ist bereits stabil.",
+  "MY_MODULES.HealerKit.GM": "Zum Stabilisieren muss eine SL online sein.",
+  "MY_MODULES.HealerKit.Kit": "Verwende ein Heilerkit, das dir gehört.",
+  "MY_MODULES.HealerKit.Charge": "Das Heilerkit benötigt eine Ladung, um das Ziel zu stabilisieren.",
+  "MY_MODULES.HealerKit.Failed": "Das Ziel konnte mit dem Heilerkit nicht stabilisiert werden.",
   "MY_MODULES.Drunkenness.Enabled": "Trunkenheit erfassen",
   "MY_MODULES.Drunkenness.EnabledHint": "Zählt Alkoholeinheiten auf dem Charakterbogen und im Action HUD und wendet Helianas Trunkenheitsregeln an.",
   "MY_MODULES.Drunkenness.Hangover": "Katerregel verwenden",

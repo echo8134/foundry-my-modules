@@ -1,6 +1,13 @@
 {
   "MY_MODULES.TableTools.Title": "Table Tools",
   "MY_MODULES.TableTools.Alcohol": "Alcohol",
+  "MY_MODULES.HealerKit.Target": "Target one creature to stabilize.",
+  "MY_MODULES.HealerKit.Dying": "The target must be alive at 0 HP.",
+  "MY_MODULES.HealerKit.Stable": "The target is already stable.",
+  "MY_MODULES.HealerKit.GM": "An active GM is required to stabilize the target.",
+  "MY_MODULES.HealerKit.Kit": "Use a healer’s kit that you own.",
+  "MY_MODULES.HealerKit.Charge": "The healer’s kit needs one charge to stabilize the target.",
+  "MY_MODULES.HealerKit.Failed": "The healer’s kit could not stabilize the target.",
   "MY_MODULES.Drunkenness.Enabled": "Track drunkenness",
   "MY_MODULES.Drunkenness.EnabledHint": "Count drinks on character sheets and the Action HUD and apply Heliana’s drunkenness rules.",
   "MY_MODULES.Drunkenness.Hangover": "Use the hangover rule",
