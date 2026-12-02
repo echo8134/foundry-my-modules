@@ -42,6 +42,7 @@ Each stage is one branch in its own worktree, ends with `npm run check` clean, n
 ### Stage 1: log and sheet
 
 - **Quest Log window:** tabs Laufend, Verfügbar, Erledigt, Gescheitert, and for the GM Versteckt; each row shows the giver's image, the name and the objectives done of total. A GM can create a quest (empty, status hidden), delete one (with Foundry's confirm dialog), and change its status from a row's context menu.
+- **Quest Log design:** each client chooses Wood and parchment (default) or Foundry menus independently of the Action HUD. Changing the setting restyles the log, quest sheets and tracker in place. The menu design follows the Foundry window theme.
 - **Quest sheet:** opens from a row. Players see the giver, the description pages, the objectives that are not hidden (done ones struck through) and the rewards that are not hidden. The GM sees everything, hidden parts marked, and edits in place: name, giver (drop an actor or pick an image), status, objectives (add, edit text, nest one level, reorder by drag, toggle done, toggle hidden, delete), the pages through Foundry's own page editor.
 - The top-level **Quests** control directly below **Notes** opens the log and preserves the active layer and tool. The Journal directory footer button and the keybinding (default Ctrl+Q) also open the log. An open quest sheet updates for each viewer when its journal changes.
 - **API:** `game.modules.get("foundry-my-modules").api.quests` with `open()`, `openQuest(uuid)`, `list()` (the quests the current user may see, as plain data).
