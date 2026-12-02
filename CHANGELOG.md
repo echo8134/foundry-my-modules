@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.20](https://github.com/echo8134/foundry-my-modules/compare/v0.10.19...v0.10.20) (2026-12-02)
+
+
+### Features
+
+* **drunkenness:** show drink limits and let players toggle the HUD strip ([#117](https://github.com/echo8134/foundry-my-modules/issues/117)) ([d6d4e70](https://github.com/echo8134/foundry-my-modules/commit/d6d4e7026faca83fc2ae17a1a343370db005345b))
+
+## [0.10.19](https://github.com/echo8134/foundry-my-modules/compare/v0.10.18...v0.10.19) (2026-12-02)
+
+
+### Features
+
+* **quests:** add a Foundry menu design for the quest log ([#114](https://github.com/echo8134/foundry-my-modules/issues/114)) ([87dfd0b](https://github.com/echo8134/foundry-my-modules/commit/87dfd0b22fabd22b66405d570e46e601fdf2d4ef))
+
 ## [0.10.18](https://github.com/echo8134/foundry-my-modules/compare/v0.10.17...v0.10.18) (2026-12-02)
 
 
