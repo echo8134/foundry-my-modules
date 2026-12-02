@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.20](https://github.com/echo8134/foundry-my-modules/compare/v0.10.19...v0.10.20) (2026-12-02)
+
+
+### Features
+
+* **drunkenness:** show drink limits and let players toggle the HUD strip ([#117](https://github.com/echo8134/foundry-my-modules/issues/117)) ([d6d4e70](https://github.com/echo8134/foundry-my-modules/commit/d6d4e7026faca83fc2ae17a1a343370db005345b))
+
 ## [0.10.19](https://github.com/echo8134/foundry-my-modules/compare/v0.10.18...v0.10.19) (2026-12-02)
 
 
