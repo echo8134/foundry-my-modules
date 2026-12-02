@@ -21,6 +21,7 @@ import { showToPlayers } from "./show-to-players.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const { TextEditor } = foundry.applications.ux;
 const rowSelector = "[data-objective-id]";
+const textFieldSelector = ":is(input[type=text], textarea)[name]:not(.quest-page-content *)";
 const reportError = (error) => ui.notifications.error(error.message);
 
 function objectiveRows(roots) {
@@ -168,7 +169,7 @@ export class QuestSheet extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _preSyncPartState(partId, element, prior, state) {
     super._preSyncPartState(partId, element, prior, state);
-    const input = prior.querySelector("input[type=text][name]:focus");
+    const input = prior.querySelector(`${textFieldSelector}:focus`);
     if (!input || input.value === input.defaultValue || !state.focus) return;
     input.removeEventListener("blur", this.#saveText);
     const next = element.querySelector(state.focus);
@@ -188,14 +189,17 @@ export class QuestSheet extends HandlebarsApplicationMixin(ApplicationV2) {
       event.dataTransfer.effectAllowed = "copy";
     });
     if (!game.user.isGM) return;
-    for (const input of element.querySelectorAll("input[type=text][name]")) {
+    for (const input of element.querySelectorAll(textFieldSelector)) {
       input.addEventListener("blur", this.#saveText);
     }
     element.addEventListener("change", ({ target }) => {
       if (target.matches("select, file-picker, input[type=checkbox]")) this.#changeField(target).catch(reportError);
     });
     element.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && event.target.matches("input[type=text]")) event.target.blur();
+      if (event.key === "Enter" && event.target.matches(textFieldSelector)) {
+        event.preventDefault();
+        event.target.blur();
+      }
     });
     element.addEventListener("dragstart", (event) => {
       const handle = event.target.closest(".objective-grip");

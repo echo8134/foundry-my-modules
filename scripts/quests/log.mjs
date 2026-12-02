@@ -10,6 +10,7 @@ import {
   statusLabel,
   updateQuest
 } from "./data.mjs";
+import { registerQuestDesign } from "./design.mjs";
 import { QuestSheet } from "./sheet.mjs";
 import { refreshQuestTracker, toggleQuestTracker } from "./tracker.mjs";
 
@@ -152,6 +153,7 @@ export function setupQuestLog() {
     });
   });
   Hooks.once("init", () => {
+    registerQuestDesign();
     game.keybindings.register(MODULE_ID, "primaryQuest", {
       name: "MY_MODULES.Quests.OpenPrimary",
       editable: [{ key: "KeyQ", modifiers: ["Control", "Shift"] }],

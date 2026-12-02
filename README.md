@@ -182,6 +182,8 @@ Scripts can set the same fields on a Tile document with `flags.foundry-my-module
 
 Click **Quests** (the scroll icon below Notes on the left) to open the **Quest Log**. GMs and players can open it while keeping their current canvas tool selected. You can also use the button at the bottom of the Journal directory or press **Ctrl+Q**. Choose a status tab, then click a quest to read it. Each pinned note counts the objectives you can see, including child objectives.
 
+Under **Quest Log design** in the module settings, choose **Wood and parchment** (the default) or **Foundry menus**. The choice applies immediately to your quest log, open quest sheets and tracker. Each browser remembers its own choice. The menu design follows Foundry’s light or dark window theme.
+
 As GM, click **Create quest** to start a hidden quest in the journal folder named by the world setting **Quest journal folder** (default `Quests`). Set its status on the sheet or right-click its note on the board. The trash button asks for confirmation before deleting the journal.
 
 - Edit the name, giver, and objectives directly on the sheet. Drop an Actor onto the giver section to use its name and portrait, or choose a portrait with the image picker.
@@ -299,6 +301,15 @@ The stage uses current HP and the character’s adjusted maximum HP. Temporary H
 </details>
 
 <details>
+<summary><h3>Stabilize a creature with a Healer's Kit (dnd5e)</h3></summary>
+
+Hover over a living creature at 0 HP, press **T** to target it, and use **Stabilize** on your Healer's Kit. Target exactly one creature. The active GM must be online. You can stabilize another player's character.
+
+The kit spends one charge, applies **Stable**, and clears the target's death save successes and failures. With **Hidden** death saves, chat reveals the rolls in order and reports that the creature stabilized. The condition ends when the creature regains HP or takes damage. If the target is missing or ineligible, you see a warning and keep the charge.
+
+</details>
+
+<details>
 <summary><h3>Private death saves for D&D 5e</h3></summary>
 
 In the module’s world settings, **Private death saves** offers three choices. Enabling either house rule adds a **House rules** journal the whole table can read.
@@ -308,6 +319,8 @@ In the module’s world settings, **Private death saves** offers three choices. 
 - **Hidden** tells everyone who rolled. The character sheet, Action HUD and token hide the counters from players and GMs. When the character regains HP, stabilizes or dies, chat lists each d20, its modified total and its result in order. Apply the **Stable** condition when Medicine or a spell stabilizes the character at 0 HP.
 
 Both house rules apply when you skip the roll dialog. dnd5e tracks successes, failures and recovery. A hidden series survives a reload and keeps its privacy setting until it ends. Foundry sends the underlying actor data to clients with sheet access.
+
+With **Hidden** selected, the skull tab disappears from character sheets for everyone. At 0 HP, roll from the Action HUD. If **Track drunkenness** is on, the bottle tab sits in the center below the hit dice.
 
 </details>
 

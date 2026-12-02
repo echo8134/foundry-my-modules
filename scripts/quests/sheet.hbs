@@ -55,8 +55,8 @@
           <button type="button" data-action="toggleDone" aria-pressed="{{#if done}}true{{else}}false{{/if}}"
                   class="objective-box icon fa-regular {{#if done}}fa-square-check{{else}}fa-square{{/if}}"
                   aria-label="{{localize 'MY_MODULES.Quests.Done'}}" data-tooltip="MY_MODULES.Quests.Done"></button>
-          <input type="text" class="objective-text" name="objectiveText" id="{{@root.quest.id}}-objective-{{id}}"
-                 value="{{text}}" aria-label="{{localize 'MY_MODULES.Quests.ObjectiveText'}}">
+          <textarea rows="1" class="objective-text" name="objectiveText" id="{{@root.quest.id}}-objective-{{id}}"
+                    aria-label="{{localize 'MY_MODULES.Quests.ObjectiveText'}}">{{text}}</textarea>
           <button type="button" data-action="toggleHidden" aria-pressed="{{#if hidden}}true{{else}}false{{/if}}"
                   class="icon fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"
                   aria-label="{{localize 'MY_MODULES.Quests.Hidden'}}" data-tooltip="MY_MODULES.Quests.Hidden"></button>
@@ -89,8 +89,8 @@
             {{#if img}}<img src="{{img}}" alt="" draggable="false">
             {{else}}<i class="fa-solid {{#if uuid}}fa-gift{{else}}fa-coins{{/if}}" inert></i>{{/if}}
             {{#if (and @root.gm (not uuid))}}
-              <input type="text" name="rewardText" id="{{@root.quest.id}}-reward-{{id}}" value="{{text}}"
-                     aria-label="{{localize 'MY_MODULES.Quests.RewardText'}}">
+              <textarea rows="1" class="reward-label" name="rewardText" id="{{@root.quest.id}}-reward-{{id}}"
+                        aria-label="{{localize 'MY_MODULES.Quests.RewardText'}}">{{text}}</textarea>
             {{else}}
               <span class="reward-label">{{#if text}}{{text}}{{else if uuid}}{{localize "MY_MODULES.Quests.Item"}}{{/if}}</span>
             {{/if}}
