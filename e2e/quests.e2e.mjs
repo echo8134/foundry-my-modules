@@ -173,7 +173,10 @@ async function checkPersonalQuest(gm, player, questId, sheet, row) {
     await player.waitForSelector(row, { visible: true });
     if (await player.$(sheet)) await click(player, `${sheet} [data-action=close]`);
     await player.waitForSelector(sheet, { hidden: true });
-    await click(gm, `${sheet} [data-action=showToPlayers]`);
+    await gm.bringToFront();
+    await pressButton(gm, `${sheet} .window-header [data-action=toggleControls]`);
+    await pressButton(gm, "#context-menu .context-item:has(.fa-eye)");
+    await pressButton(gm, ".my-quest-show-players [data-action=show]");
     await player.waitForSelector(sheet, { visible: true });
     const revealed = await player.$eval(sheet, (app) => app.textContent);
     assert(revealed.includes(PUBLIC) && !revealed.includes(SECRET) && !revealed.includes(NOTES), "wrong quest view");

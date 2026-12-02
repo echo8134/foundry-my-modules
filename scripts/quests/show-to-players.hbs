@@ -1,0 +1,14 @@
+{{#if players.length}}
+  <fieldset>
+    <legend>{{localize "MY_MODULES.Quests.ConnectedPlayers"}}</legend>
+    <label class="checkbox"><input type="checkbox" name="allPlayers" checked> {{localize "MY_MODULES.Quests.AllPlayers"}}</label>
+    {{#each players}}
+      <label class="checkbox"><input type="checkbox" name="players" value="{{id}}" checked> {{name}}</label>
+    {{/each}}
+  </fieldset>
+  {{#if revealLabel}}
+    <label class="checkbox"><input type="checkbox" name="reveal"> {{localize revealLabel}}</label>
+  {{/if}}
+{{else}}
+  <p>{{localize "MY_MODULES.Quests.NoRecipients"}}</p>
+{{/if}}
