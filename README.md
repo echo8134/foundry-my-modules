@@ -298,6 +298,15 @@ The stage uses current HP and the character’s adjusted maximum HP. Temporary H
 </details>
 
 <details>
+<summary><h3>Stabilize a creature with a Healer's Kit (dnd5e)</h3></summary>
+
+Hover over a living creature at 0 HP, press **T** to target it, and use **Stabilize** on your Healer's Kit. Target exactly one creature. The active GM must be online. You can stabilize another player's character.
+
+The kit spends one charge, applies **Stable**, and clears the target's death save successes and failures. With **Hidden** death saves, chat reveals the rolls in order and reports that the creature stabilized. The condition ends when the creature regains HP or takes damage. If the target is missing or ineligible, you see a warning and keep the charge.
+
+</details>
+
+<details>
 <summary><h3>Private death saves for D&D 5e</h3></summary>
 
 In the module’s world settings, **Private death saves** offers three choices. Enabling either house rule adds a **House rules** journal the whole table can read.
