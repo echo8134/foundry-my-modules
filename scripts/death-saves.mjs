@@ -38,7 +38,10 @@ export function canViewDeathTray(actor) {
 function updateDeathTray(sheet) {
   sheet.element.classList.toggle("my-hidden-death-counters", hidesDeathResults(sheet.actor));
   if (sheet.actor.type === "character")
-    sheet.element.classList.toggle("my-private-death-tray", !canViewDeathTray(sheet.actor));
+    sheet.element.classList.toggle(
+      "my-private-death-tray",
+      selectedRecipientId() === HIDDEN || !canViewDeathTray(sheet.actor)
+    );
 }
 
 function refreshDeathTrays() {

@@ -308,6 +308,8 @@ In the module’s world settings, **Private death saves** offers three choices. 
 
 Both house rules apply when you skip the roll dialog. dnd5e tracks successes, failures and recovery. A hidden series survives a reload and keeps its privacy setting until it ends. Foundry sends the underlying actor data to clients with sheet access.
 
+With **Hidden** selected, the skull tab disappears from character sheets for everyone. At 0 HP, roll from the Action HUD. If **Track drunkenness** is on, the bottle tab sits in the center below the hit dice.
+
 </details>
 
 ## Variant data
