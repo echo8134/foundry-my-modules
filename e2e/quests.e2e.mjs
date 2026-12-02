@@ -41,11 +41,11 @@ async function shortcut(page, modifier) {
   }
 }
 
-async function screenshot(page, name) {
+async function screenshot(target, name) {
   const directory = process.env.QUEST_SHOTS_DIR;
   if (!directory) return;
   await mkdir(directory, { recursive: true });
-  await page.screenshot({ path: joinPath(directory, name) });
+  await target.screenshot({ path: joinPath(directory, name) });
 }
 
 async function checkTracker(gm, player, questId, sheet, visibleId, hiddenId) {
@@ -92,7 +92,27 @@ async function checkTracker(gm, player, questId, sheet, visibleId, hiddenId) {
   await player.waitForSelector(tracker, { hidden: true });
 }
 
-async function checkPersonalQuest(gm, player, questId, sheet, row) {
+const PICKER = ".my-quest-show-players";
+const CONTROLS = "#context-menu .context-item";
+
+async function openShowPlayers(gm, sheet) {
+  await gm.waitForSelector(PICKER, { hidden: true });
+  await pressButton(gm, `${sheet} .window-header [data-action=toggleControls]`);
+  await gm.waitForSelector(CONTROLS, { visible: true });
+  const entries = await gm.$$eval(CONTROLS, (items) => items.map((item) => item.textContent.trim()));
+  assert(entries.includes("Detach Window") && entries.includes("Show Players"), `header controls: ${entries}`);
+  const show = `${CONTROLS}:has(.fa-eye)`;
+  assert((await gm.$eval(show, (item) => item.textContent.trim())) === "Show Players", "wrong menu icon");
+  await pressButton(gm, show);
+  await gm.waitForSelector(PICKER, { visible: true });
+}
+
+async function closeQuest(page, sheet) {
+  await click(page, `${sheet} .window-header [data-action=close]`);
+  await page.waitForSelector(sheet, { hidden: true });
+}
+
+async function checkShowPlayers(gm, player, questId, sheet, row) {
   const guest = await gm.evaluate(async () => {
     const user = await User.create({
       name: `Quest witness ${foundry.utils.randomID(6)}`,
@@ -100,39 +120,113 @@ async function checkPersonalQuest(gm, player, questId, sheet, row) {
     });
     return { id: user.id, name: user.name };
   });
+  const playerId = await player.evaluate(() => game.user.id);
+  const personal = `${sheet} [name=personal][value="${playerId}"]`;
+  const all = `${PICKER} [name=allPlayers]`;
+  const otherOption = `${PICKER} [name=players][value="${guest.id}"]`;
+  const show = `${PICKER} [data-action=show]`;
   let other;
   try {
-    await gm.waitForSelector(`${sheet} [name=personal][value="${guest.id}"]`);
     other = await join(guest.name);
+    await waitFor(gm, (id) => game.users.get(id)?.active, guest.id);
     await click(other, QUESTS_CONTROL);
     await other.waitForSelector(row, { visible: true });
-    await click(other, `${row} [data-action=openQuest]`);
-    await other.waitForSelector(sheet, { visible: true });
-    const playerId = await player.evaluate(() => game.user.id);
-    const recipient = `${sheet} [name=personal][value="${playerId}"]`;
-    await click(gm, recipient);
-    await other.waitForSelector(row, { hidden: true });
-    await other.waitForSelector(sheet, { hidden: true });
-    assert(
-      await other.evaluate((id) => !game.journal.get(id)?.testUserPermission(game.user, "OBSERVER"), questId),
-      "excluded player still has Observer permission"
-    );
-    await waitFor(
-      player,
-      (id) => game.journal.get(id)?.ownership[game.user.id] === CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER,
-      questId
-    );
-    await player.waitForSelector(row, { visible: true });
-    if (await player.$(sheet)) await click(player, `${sheet} [data-action=close]`);
-    await player.waitForSelector(sheet, { hidden: true });
-    await click(gm, `${sheet} [data-action=showToPlayers]`);
-    await player.waitForSelector(sheet, { visible: true });
-    const revealed = await player.$eval(sheet, (app) => app.textContent);
-    assert(revealed.includes(PUBLIC) && !revealed.includes(SECRET) && !revealed.includes(NOTES), "wrong quest view");
-    assert(!(await player.$(`${sheet} [data-action=showToPlayers]`)), "player has a broadcast button");
-    assert(!(await other.$(sheet)), "personal quest opened for the excluded player");
-    await click(gm, recipient);
-    await other.waitForSelector(row, { visible: true });
+    await closeQuest(player, sheet);
+
+    await check("Show Players in the quest menu opens both players’ normal sheets", async () => {
+      assert(!(await gm.$(`${sheet} .window-content [data-action=showToPlayers]`)), "duplicate show button");
+      await openShowPlayers(gm, sheet);
+      assert(await gm.$eval(all, (field) => field.checked), "all players was not selected");
+      await pressButton(gm, show);
+      for (const viewer of [player, other]) {
+        await viewer.waitForSelector(sheet, { visible: true });
+        const text = await viewer.$eval(sheet, (app) => app.textContent);
+        for (const visible of [DESCRIPTION, "Updated objective", "50 Gold"]) {
+          assert(text.includes(visible), `missing public content: ${visible}`);
+        }
+        for (const secret of [NOTES, "Updated child", "Schattenring"]) {
+          assert(!text.includes(secret), `private quest content in the popup: ${secret}`);
+        }
+      }
+      await pressButton(player, `${sheet} .window-header [data-action=toggleControls]`);
+      await player.waitForSelector(CONTROLS, { visible: true });
+      const labels = await player.$$eval(CONTROLS, (items) => items.map((item) => item.textContent.trim()));
+      assert(labels.includes("Detach Window") && !labels.includes("Show Players"), `player header controls: ${labels}`);
+      await closeQuest(player, sheet);
+      await closeQuest(other, sheet);
+    });
+
+    await check("selecting one player opens the public quest only for that player", async () => {
+      await openShowPlayers(gm, sheet);
+      await pressButton(gm, all);
+      assert(await gm.$eval(show, (button) => button.disabled), "can show an empty selection");
+      await pressButton(gm, otherOption);
+      await screenshot(await gm.$(PICKER), "show-players-selection.png");
+      await pressButton(gm, show);
+      await other.waitForSelector(sheet, { visible: true });
+      await player.evaluate(() => game.constructor.getWorldStatus(game.socket));
+      assert(!(await player.$(sheet)), "unselected player received a popup");
+    });
+
+    await check("a personal quest can be shown only to its assigned player", async () => {
+      await click(gm, personal);
+      await other.waitForSelector(row, { hidden: true });
+      await other.waitForSelector(sheet, { hidden: true });
+      assert(
+        await other.evaluate((id) => !game.journal.get(id)?.testUserPermission(game.user, "OBSERVER"), questId),
+        "excluded player still has Observer permission"
+      );
+      await waitFor(
+        player,
+        (id) => game.journal.get(id)?.ownership[game.user.id] === CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER,
+        questId
+      );
+      await openShowPlayers(gm, sheet);
+      const recipients = await gm.$$eval(`${PICKER} [name=players]:enabled`, (fields) => fields.map((f) => f.value));
+      assert(recipients.length === 1 && recipients[0] === playerId, "personal quest has the wrong audience");
+      await pressButton(gm, show);
+      await player.waitForSelector(sheet, { visible: true });
+      assert(!(await other.$(sheet)), "personal quest opened for an excluded player");
+      await click(gm, personal);
+      await other.waitForSelector(row, { visible: true });
+    });
+
+    await check("a hidden quest needs consent and can be revealed to just one player", async () => {
+      await change(gm, `${sheet} [name=status]`, "hidden");
+      await player.waitForSelector(sheet, { hidden: true });
+      await other.waitForSelector(row, { hidden: true });
+      await openShowPlayers(gm, sheet);
+      const reveal = `${PICKER} [name=reveal]`;
+      assert(await gm.$eval(reveal, (field) => !field.checked), "reveal consent was preselected");
+      assert(await gm.$eval(show, (button) => button.disabled), "hidden quest can be shown without consent");
+      await screenshot(await gm.$(PICKER), "show-hidden-quest.png");
+      await pressButton(gm, `${PICKER} [data-action=cancel]`);
+      await gm.waitForSelector(PICKER, { hidden: true });
+      const status = await gm.evaluate((m, id) => game.journal.get(id).getFlag(m, "quest").status, MODULE_ID, questId);
+      assert(status === "hidden" && !(await player.$(sheet)) && !(await other.$(sheet)), "cancel revealed the quest");
+
+      await openShowPlayers(gm, sheet);
+      await pressButton(gm, all);
+      await pressButton(gm, otherOption);
+      await pressButton(gm, reveal);
+      await pressButton(gm, show);
+      await other.waitForSelector(sheet, { visible: true });
+      const quest = await gm.evaluate((m, id) => game.journal.get(id).getFlag(m, "quest"), MODULE_ID, questId);
+      assert(quest.status === "available", "reveal did not set the quest to Available");
+      assert(quest.personal.length === 1 && quest.personal[0] === guest.id, "reveal granted the wrong players access");
+      assert(!(await player.$(sheet)), "unselected player received the hidden quest");
+      assert(
+        await player.evaluate((id) => !game.journal.get(id)?.testUserPermission(game.user, "OBSERVER"), questId),
+        "unselected player gained access"
+      );
+      await gm.evaluate(
+        (m, id) =>
+          game.journal.get(id).update({ [`flags.${m}.quest.personal`]: [], [`flags.${m}.quest.status`]: "active" }),
+        MODULE_ID,
+        questId
+      );
+      await player.waitForSelector(row, { visible: true });
+    });
   } finally {
     await other?.browserContext().close();
     await gm.evaluate((id) => game.users.get(id)?.delete(), guest.id);
@@ -565,9 +659,8 @@ await run(async () => {
     await check("the tracker remembers collapsed quests and removes completed quests", () =>
       checkTracker(gm, player, questId, sheet, visibleId, hiddenId)
     );
-    await check("only the player selected on the quest sheet can read the personal quest", () =>
-      checkPersonalQuest(gm, player, questId, sheet, row)
-    );
+    await click(player, `${row} [data-action=openQuest]`);
+    await player.waitForSelector(sheet, { visible: true });
     await check("sub-quests nest under their parent and Ctrl+Shift+Q opens the current primary quest", () =>
       checkQuestLinks(gm, player, questId)
     );
@@ -766,6 +859,8 @@ await run(async () => {
         );
       }
     );
+
+    await checkShowPlayers(gm, player, questId, sheet, row);
 
     await check("a German player sees Ziele, Belohnungen and Questgeber on the quest sheet", async () => {
       const previous = await player.evaluate(() => game.i18n.lang);

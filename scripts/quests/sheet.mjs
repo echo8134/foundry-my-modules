@@ -3,7 +3,6 @@ import { MODULE_ID } from "../constants.mjs";
 import {
   addObjective,
   addReward,
-  canViewQuest,
   createQuestPage,
   deleteObjective,
   deleteReward,
@@ -17,6 +16,7 @@ import {
   statusLabel,
   updateQuest
 } from "./data.mjs";
+import { showToPlayers } from "./show-to-players.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const { TextEditor } = foundry.applications.ux;
@@ -74,7 +74,18 @@ async function pageView(page) {
 export class QuestSheet extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     classes: ["my-quest-sheet"],
-    window: { icon: "fa-solid fa-scroll", resizable: true },
+    window: {
+      icon: "fa-solid fa-scroll",
+      resizable: true,
+      controls: [
+        {
+          action: "showToPlayers",
+          label: "MY_MODULES.Quests.ShowToPlayers",
+          icon: "fa-solid fa-eye",
+          visible: () => game.user.isGM
+        }
+      ]
+    },
     position: { width: 600, height: 640 }
   };
 
@@ -238,17 +249,8 @@ export class QuestSheet extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = row?.objectiveId;
     const rewardId = button.closest("[data-reward-id]")?.dataset.rewardId;
     switch (button.dataset.action) {
-      case "showToPlayers": {
-        const recipients = game.users.filter((user) => user.active && !user.isGM && canViewQuest(this.entry, user));
-        if (recipients.length) {
-          game.socket.emit(
-            `module.${MODULE_ID}`,
-            { action: "showQuest", questId: this.entry.id },
-            { recipients: recipients.map((user) => user.id) }
-          );
-        }
-        return;
-      }
+      case "showToPlayers":
+        return showToPlayers(this.entry, this.window.windowId);
       case "addObjective":
         return addObjective(this.entry);
       case "deleteObjective":

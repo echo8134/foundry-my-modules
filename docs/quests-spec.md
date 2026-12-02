@@ -50,6 +50,7 @@ Each stage is one branch in its own worktree, ends with `npm run check` clean, n
 ### Stage 2: rewards, personal quests, sub-quests, tracker
 
 - **Rewards:** the GM drops an Item onto the sheet to add it, or adds a text line; each reward can be hidden and locked. A player drags an unlocked item reward onto their actor sheet (the standard Foundry item drag data, so dnd5e takes it). Text rewards are only shown.
+- **Show Players:** the GM can open the quest sheet for all eligible connected players or a selection by name from the sheet's ⋮ menu. Showing a hidden quest requires consent to move it to Available. A quest with no prior assignments becomes personal to the recipients. Existing assignments are preserved. The module sends only the journal ID to the recipients. Each client checks the sender and its quest permissions before opening its player view.
 - **Personal quests:** the GM picks players on the sheet; ownership follows (see Visibility).
 - **Sub-quests:** a quest can name a parent; the parent's sheet lists its sub-quests with their status, the log indents them under the parent.
 - **Primary quest:** one quest can be primary (the GM sets it); a second keybinding (Ctrl+Shift+Q) opens it.
@@ -68,4 +69,4 @@ Each stage is one branch in its own worktree, ends with `npm run check` clean, n
 
 ## Not in scope
 
-The vault side (writing quests from the vault's quest cards, the weekly refresh in session prep, drawing note textures) is built in the ROTD repo, not here. The sheet header lets the GM open the quest for its eligible players. The module sends its journal ID to those connected users. Each client checks the sender and the quest permissions before opening its own view.
+The vault side (writing quests from the vault's quest cards, the weekly refresh in session prep, drawing note textures) is built in the ROTD repo, not here.
