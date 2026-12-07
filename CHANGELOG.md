@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.22](https://github.com/echo8134/foundry-my-modules/compare/v0.10.21...v0.10.22) (2026-12-07)
+
+
+### Features
+
+* **bribe-box:** let players bribe the GM with 10 € coins ([#124](https://github.com/echo8134/foundry-my-modules/issues/124)) ([7be64c1](https://github.com/echo8134/foundry-my-modules/commit/7be64c18a8faa50eb07a5b809083a23babb8ee36))
+
 ## [0.10.21](https://github.com/echo8134/foundry-my-modules/compare/v0.10.20...v0.10.21) (2026-12-02)
 
 
