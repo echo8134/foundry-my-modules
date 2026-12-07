@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.23](https://github.com/echo8134/foundry-my-modules/compare/v0.10.22...v0.10.23) (2026-12-07)
+
+
+### Bug Fixes
+
+* **bribe-box:** open from Table Tools and give the GM every view ([#126](https://github.com/echo8134/foundry-my-modules/issues/126)) ([88022da](https://github.com/echo8134/foundry-my-modules/commit/88022da91f62789926abaa0996cd8fb1e51cfd93))
+
 ## [0.10.22](https://github.com/echo8134/foundry-my-modules/compare/v0.10.21...v0.10.22) (2026-12-07)
 
 
