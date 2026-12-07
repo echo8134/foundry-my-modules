@@ -277,7 +277,7 @@
   "MY_MODULES.BribeBox.Ledger": "Kassenbuch",
   "MY_MODULES.BribeBox.LedgerHeading": "Das Kassenbuch",
   "MY_MODULES.BribeBox.Instructions": "Eine Goldmünze ist zehn Euro wert. Zieh sie in den Beutel.",
-  "MY_MODULES.BribeBox.Drag": "10 € · zieh mich",
+  "MY_MODULES.BribeBox.Drag": "zieh mich",
   "MY_MODULES.BribeBox.Who": "Wer erfährt davon?",
   "MY_MODULES.BribeBox.ChoiceSecret": "Niemand",
   "MY_MODULES.BribeBox.ChoiceAnon": "Anonym",

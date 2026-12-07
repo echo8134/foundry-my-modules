@@ -150,11 +150,11 @@ To keep a particular token's display mode, open its configuration and check **Us
 <details>
 <summary><h3>Bribe Box</h3></summary>
 
-Open the leather sack at the top of the scene controls. Drag the 10 € coin into the sack or choose **Toss a coin to your DM**. An active GM records the coin against your player account. You can include a private note of up to 280 characters.
+Open **Table Tools** in the scene controls and choose the money sack. Drag the 10 € coin into the sack or choose **Toss a coin to your DM**. An active GM records the coin against your player account. You can include a private note of up to 280 characters.
 
 - **Nobody** keeps the coin between you and the GM. **Anonymous** adds it to the shared anonymous row. **With my name** adds it to your public total. The box remembers your last choice.
 - Open **Ledger** in the title bar to see every named and anonymous coin ever recorded. **On the record** totals those coins. Your own tab shows what you still owe across all three kinds.
-- GMs see a private notification, a whispered chat card, and a ledger with each player’s balance and note history. **Settled up** clears that player’s open balance. The public totals and the GM log keep the full history. The GM ledger lives in the world’s GM-only Bribe Box compendium.
+- GMs see the same Bribe and Ledger views (a GM toss is only a preview) plus **DM Ledger** and **DM Log**, a private notification and a whispered chat card. The DM Ledger shows each player’s balance with anonymous and secret coins; the DM Log lists every bribe with its note. **Settled up** clears that player’s open balance. The public totals and the GM log keep the full history. The GM ledger lives in the world’s GM-only Bribe Box compendium.
 - Anonymous and named coins appear in public chat. GMs can turn off **Show the bribe announcement to everyone** in the ledger or module settings to silence the public pop-up. The **Bribe Box** world setting enables the feature.
 
 </details>

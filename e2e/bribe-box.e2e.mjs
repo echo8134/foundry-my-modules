@@ -6,8 +6,14 @@ const toss = `${box} [data-action="toss"]`;
 const packName = "world.my-modules-bribe-box";
 
 async function open(page) {
-  await page.click("#bribe-launcher");
+  await page.click('#scene-controls-layers [data-control="table-tools"]');
+  await page.click('#scene-controls-tools [data-tool="bribe"]');
   await page.waitForSelector(box, { visible: true });
+}
+
+async function showView(page, view) {
+  await page.click(`${box} .bribe-view[data-view="${view}"]`);
+  await page.waitForSelector(`${box} .bribe-view[data-view="${view}"][aria-pressed="true"]`);
 }
 
 async function openPublicLedger(page) {
@@ -150,9 +156,17 @@ await run(async () => {
     await ownTab(player, 0);
     await ownTab(observer, 0);
     assert(
-      (await gm.$eval(`${box} h1`, (heading) => heading.textContent)) === "The Bribe Ledger" &&
-        (await gm.$eval(`${box} .window-title`, (el) => el.textContent.trim())) === "The Bribe Ledger",
-      "the German GM did not see the English ledger title"
+      (await gm.$$eval(`${box} .bribe-view`, (buttons) => buttons.map((button) => button.dataset.view).join())) ===
+        "bribe,ledger,gmLedger,gmLog" &&
+        (await observer.$$eval(`${box} .bribe-view`, (buttons) =>
+          buttons.map((button) => button.dataset.view).join()
+        )) === "bribe,ledger",
+      "the GM should see all four views and players only Bribe and Ledger"
+    );
+    await showView(gm, "gmLedger");
+    assert(
+      (await gm.$eval(`${box} h1`, (heading) => heading.textContent)) === "The DM Ledger",
+      "the German GM did not see the English DM ledger title"
     );
     await openPublicLedger(observer);
     const base = await observer.$eval(ledger, (table) => ({
@@ -184,6 +198,7 @@ await run(async () => {
         `coin ${n} records ${visibility} visibility with the correct chat, toast and ledger audiences`,
         async () => {
           if (index === 3) {
+            await showView(gm, "gmLedger");
             await gm.click("#bribe-announce");
             await waitFor(gm, (id) => game.settings.get(id, "bribeAnnouncements") === false, MODULE_ID);
           }
@@ -208,6 +223,7 @@ await run(async () => {
               document.querySelector("#bribe-note")?.value === "" &&
               !document.querySelector('[data-action="toss"]')?.disabled
           );
+          await showView(gm, "gmLog");
           await waitFor(
             gm,
             (note, name, label) =>
@@ -222,6 +238,7 @@ await run(async () => {
             payer,
             badge
           );
+          await showView(gm, "gmLedger");
           const account = await gm.$eval(`tr[data-account="${payerId}"]`, (row) =>
             [...row.cells].slice(1, 5).map((cell) => cell.textContent)
           );
@@ -354,6 +371,7 @@ await run(async () => {
         "rejected request changed the tab"
       );
       assert((await gm.evaluate(() => game.messages.size)) === before, "rejected request created a chat message");
+      await showView(gm, "gmLog");
       const entries = await gm.$$eval(
         ".bribe-log li strong",
         (names, payer) => names.filter((el) => el.textContent === payer).length,
@@ -447,6 +465,7 @@ await run(async () => {
     });
     await check("settlement clears the payer's balance and preserves the public record and GM log", async () => {
       const settle = `[data-action="settle"][data-user-id="${payerId}"]`;
+      await showView(gm, "gmLedger");
       await gm.click(settle);
       await waitFor(
         gm,
@@ -464,6 +483,7 @@ await run(async () => {
       await ownTab(observer, 0);
       await openPublicLedger(observer);
       await publicTotals(observer, payer, 1, base.anonymous + 2, base.total + 3);
+      await showView(gm, "gmLog");
       const log = await gm.$$eval(
         ".bribe-log li",
         (rows, prefix) => rows.filter((row) => row.textContent.includes(prefix)).length,
@@ -490,6 +510,7 @@ await run(async () => {
         await waitFor(gm, () => globalThis.game?.ready && globalThis.canvas?.ready);
       }
       await open(gm);
+      await showView(gm, "gmLog");
       const log = await gm.$$eval(
         ".bribe-log li",
         (rows, name) => rows.filter((row) => row.querySelector("strong")?.textContent === name).length,
