@@ -131,6 +131,12 @@ async function changeBoundary({ action, requestId, id, kind, text }, senderId) {
   if (next) await game.settings.set(MODULE_ID, boundaries, next);
 }
 
+const worldRequests = new Map();
+
+export function registerWorldRequest(action, { handle, validate, cooldownMs = 0 }) {
+  worldRequests.set(action, { handle, validate, cooldownMs, coolingDown: new Set() });
+}
+
 const pending = new Map();
 const coolingDown = new Set();
 let pendingWrite = Promise.resolve();
@@ -181,7 +187,9 @@ async function runClaim({ requestId, tab }) {
   try {
     if (job.data.action === "xCard") await relayCard(job.data);
     else if (job.data.action === "signal") relaySignal(job.data);
-    else await changeBoundary(job.data, job.senderId);
+    else if (worldRequests.has(job.data.action)) {
+      await worldRequests.get(job.data.action).handle(job.data, job.senderId, job.rejection);
+    } else await changeBoundary(job.data, job.senderId);
   } catch (error) {
     ui.notifications.error(error.message);
   } finally {
@@ -198,7 +206,18 @@ function claimRequest(requestId) {
 function queueRequest(data, senderId) {
   const { requestId } = data;
   if (pending.has(requestId)) return;
-  if (data.action === "xCard") {
+  const route = worldRequests.get(data.action);
+  let rejection;
+  if (route) {
+    rejection = route.validate(data, senderId);
+    if (!rejection && route.cooldownMs) {
+      if (route.coolingDown.has(senderId)) rejection = "Cooldown";
+      else {
+        route.coolingDown.add(senderId);
+        setTimeout(() => route.coolingDown.delete(senderId), route.cooldownMs);
+      }
+    }
+  } else if (data.action === "xCard") {
     if (!enabled("xCard") || typeof data.note !== "string" || game.messages.has(requestId)) return;
     if (coolingDown.has(senderId)) return;
     coolingDown.add(senderId);
@@ -209,7 +228,7 @@ function queueRequest(data, senderId) {
   } else if (!["add", "edit", "remove"].includes(data.action)) return;
 
   const { promise, resolve } = Promise.withResolvers();
-  const job = { data, senderId, finish: resolve };
+  const job = { data, senderId, rejection, finish: resolve };
   pending.set(requestId, job);
   const claim = () => {
     if (pending.get(requestId) === job && !job.writer) {
@@ -218,7 +237,8 @@ function queueRequest(data, senderId) {
     }
     return promise;
   };
-  if (data.action === "xCard" || data.action === "signal") claim();
+  // A rejection needs one GM tab to reply, but no turn in the shared write queue.
+  if (rejection || data.action === "xCard" || data.action === "signal") claim();
   // Wait for the previous writer on whichever GM tab won before reading the shared setting.
   else pendingWrite = pendingWrite.then(claim);
 }

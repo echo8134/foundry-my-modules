@@ -1,0 +1,57 @@
+<section class="bribe-body">
+  {{#if gm}}
+    <h1>The Bribe Ledger</h1>
+    <p class="bribe-intro">The real numbers. Only GMs see this.</p>
+    <table class="bribe-ledger">
+      <thead><tr><th>Player</th><th>Coins</th><th>Anon</th><th>Secret</th><th>Owed</th><th aria-label="Action"></th></tr></thead>
+      <tbody>{{#each rows}}<tr data-account="{{userId}}">
+        <td>{{name}}</td><td>{{coins}}</td><td>{{anon}}</td><td>{{secret}}</td><td>{{euros}} €</td>
+        <td><button type="button" data-action="settle" data-user-id="{{userId}}" data-through="{{through}}" {{#unless coins}}disabled{{/unless}}>Settled up</button></td>
+      </tr>{{/each}}</tbody>
+      <tfoot><tr><th>Total</th><td>{{total.coins}}</td><td>{{total.anon}}</td><td>{{total.secret}}</td><td>{{total.euros}} €</td><td></td></tr></tfoot>
+    </table>
+    <h2>GM log</h2>
+    <ol class="bribe-log">
+      {{#each log}}<li>
+        <time>{{time}}</time>
+        <div><strong>{{name}}</strong> <span class="bribe-badge {{visibility}}">{{label}}</span>
+          {{#if note}}<blockquote>{{note}}</blockquote>{{/if}}
+        </div>
+      </li>{{/each}}
+    </ol>
+    <label class="bribe-footer" for="bribe-announce">
+      <span>{{announceName}}<small>Anonymous and named bribes still appear in chat.</small></span>
+      <input id="bribe-announce" type="checkbox" role="switch" {{checked announce}}>
+    </label>
+  {{else if bribe}}
+    <h1>{{localize "MY_MODULES.BribeBox.Heading"}}</h1>
+    <p class="bribe-intro">{{localize "MY_MODULES.BribeBox.Instructions"}}</p>
+    <div class="bribe-stage">
+      <div class="bribe-coin" aria-hidden="true"></div>
+      <span>{{localize "MY_MODULES.BribeBox.Drag"}}</span>
+    </div>
+    <p class="bribe-status" role="status">{{status}}</p>
+    <fieldset class="bribe-choices">
+      <legend>{{localize "MY_MODULES.BribeBox.Who"}}</legend>
+      <div>{{#each choices}}<label>
+        <input type="radio" name="bribe-visibility" value="{{value}}" {{checked checked}}>
+        <span>{{name}}<small>{{description}}</small></span>
+      </label>{{/each}}</div>
+    </fieldset>
+    <label class="bribe-note" for="bribe-note">{{localize "MY_MODULES.BribeBox.Note"}}</label>
+    <textarea id="bribe-note" rows="2" maxlength="280" placeholder="{{localize 'MY_MODULES.BribeBox.Placeholder'}}">{{note}}</textarea>
+    <footer class="bribe-footer">
+      <strong class="bribe-tab-total">{{tab}}</strong>
+      <button type="button" data-action="toss" {{#if busy}}disabled{{/if}}>{{localize "MY_MODULES.BribeBox.Toss"}}</button>
+    </footer>
+  {{else}}
+    <h1>{{localize "MY_MODULES.BribeBox.LedgerHeading"}}</h1>
+    <p class="bribe-intro">{{localize "MY_MODULES.BribeBox.PublicIntro"}}</p>
+    <table class="bribe-ledger">
+      <thead><tr><th>{{localize "MY_MODULES.BribeBox.Player"}}</th><th>{{localize "MY_MODULES.BribeBox.Coins"}}</th><th>{{localize "MY_MODULES.BribeBox.Value"}}</th></tr></thead>
+      <tbody>{{#each rows}}<tr><td>{{#if anon}}<em>{{name}}</em>{{else}}{{name}}{{/if}}</td><td>{{coins}}</td><td>{{euros}} €</td></tr>{{/each}}</tbody>
+      <tfoot><tr><th>{{localize "MY_MODULES.BribeBox.Record"}}</th><td>{{total.coins}}</td><td>{{total.euros}} €</td></tr></tfoot>
+    </table>
+    <p class="bribe-own"><strong class="bribe-tab-total">{{tab}}</strong> {{localize "MY_MODULES.BribeBox.OwnHint"}}</p>
+  {{/if}}
+</section>
