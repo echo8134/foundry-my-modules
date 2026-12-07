@@ -1,4 +1,5 @@
 import { setupActionHud } from "./action-hud/hud.mjs";
+import { setupBribeBox } from "./bribe-box/window.mjs";
 import { setupCalendarTiles } from "./calendar-tile.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { setupCursors } from "./cursors.mjs";
@@ -26,6 +27,7 @@ import { getVariants, setVariant } from "./variants.mjs";
 import { setupWoundStages } from "./wounds/settings.mjs";
 
 setupActionHud();
+setupBribeBox();
 setupCalendarTiles();
 setupCursors();
 setupDeathSaveDisplays();
