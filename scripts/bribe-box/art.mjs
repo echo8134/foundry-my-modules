@@ -5,13 +5,6 @@ export const definitions = `<svg width="0" height="0" style="position: absolute"
 <radialGradient id="bbMouth" cx="50%" cy="40%" r="60%"><stop offset="0" style="stop-color: #2e1d10"></stop><stop offset="1" style="stop-color: #100804"></stop></radialGradient>
 </defs>
 </svg>`;
-export const cornerArt = `<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
-<path d="M10 16 C5.5 20 6 28 11 29.6 C14 30.6 18 30.6 21 29.6 C26 28 26.5 20 22 16 Z" fill="url(#bbLeather)" stroke="#2c1a0c" class="sw1"></path>
-<path d="M11 14.5 L21 14.5 L22.4 17.4 L9.6 17.4 Z" fill="#4a2c15"></path>
-<path d="M10.5 15 C11.5 11.6 14 12.6 16 13.4 C18 12.6 20.5 11.6 21.5 15 Z" fill="#8b5a30" stroke="#2c1a0c" class="sw1"></path>
-<circle cx="16" cy="23.5" r="2.6" fill="none" stroke="#e3b55a" class="sw1"></circle>
-<g class="bob"><circle cx="16" cy="6.4" r="4.6" fill="url(#bbGold)" stroke="#7a520c" class="sw1"></circle><path d="M13.6 4.8 a3 3 0 0 1 2.2 -1.4" fill="none" stroke="#fff" class="sw1 round glint"></path></g>
-</svg>`;
 export const sackArt = `<svg class="bribe-sack" viewBox="0 0 240 240" aria-hidden="true">
 <ellipse cx="120" cy="226" rx="84" ry="9" fill="#2a1a0c" opacity=".3"></ellipse>
 <path d="M66 100 C34 128 28 196 62 216 C88 230 152 230 178 216 C212 196 206 128 174 100 Z" fill="url(#bbLeather)" stroke="#3b2312" class="sw3"></path>
@@ -38,8 +31,7 @@ export const coinArt = `<svg aria-hidden="true" viewBox="0 0 84 84">
 <circle cx="42" cy="41" r="37" fill="url(#bbGold)"></circle>
 <circle cx="42" cy="41" r="33.5" fill="none" stroke="#fff1b8" class="dots"></circle>
 <circle cx="42" cy="41" r="29" fill="none" stroke="#9a6a12" class="sw2"></circle>
-<text x="42" y="48" fill="#7a520c" style="font-family: 'Quest Fell SC', Georgia, serif; font-size: 25px; text-anchor: middle">10</text>
-<text x="42" y="63" fill="#8a5d10" style="font-family: 'Quest Fell', Georgia, serif; font-size: 13px; text-anchor: middle">€</text>
+<circle cx="42" cy="41" r="21" fill="none" stroke="#c48f2a" opacity=".6" class="sw2"></circle>
 <path d="M19 30 a25 25 0 0 1 16 -14" fill="none" stroke="#fff" class="sw3 round glint"></path>
 </svg>`;
 const smallCoin = `<svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true" style="flex-shrink: 0"><g class="spin"><circle cx="16" cy="17" r="13" fill="#7a520c"></circle><circle cx="16" cy="15.5" r="13" fill="url(#bbGold)"></circle><circle cx="16" cy="15.5" r="9.5" fill="none" stroke="#9a6a12" class="sw1"></circle></g></svg>`;

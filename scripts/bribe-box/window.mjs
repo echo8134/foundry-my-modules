@@ -1,17 +1,26 @@
 import { MODULE_ID } from "../constants.mjs";
-import { coin, coinArt, cornerArt, definitions, sackArt } from "./art.mjs";
+import { coin, coinArt, definitions, sackArt } from "./art.mjs";
 import { bindDrag, clink } from "./coin.mjs";
 import { COIN_VALUE, readLedger, setting, summarize } from "./ledger.mjs";
 import { askGM, label, ownCoins, setupBribeRelay } from "./relay.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const priced = (row) => ({ ...row, euros: row.coins * COIN_VALUE });
-const tabText = () =>
-  ownCoins === null ? label("TabUnavailable") : label(ownCoins === 1 ? "TabOne" : "Tab", priced({ coins: ownCoins }));
+const gmPreview = "DM preview: your tosses are not recorded.";
+const tabText = () => {
+  if (game.user.isGM) return gmPreview;
+  if (ownCoins === null) return label("TabUnavailable");
+  return label(ownCoins === 1 ? "TabOne" : "Tab", priced({ coins: ownCoins }));
+};
 const motion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 const announceName = "Show the bribe announcement to everyone";
 const visibilityNames = { secret: "Secret", anon: "Anon", named: "Named" };
 const visibilityChoices = { nobody: "secret", someone: "anon", named: "named" };
+const gmViews = { gmLedger: "DM Ledger", gmLog: "DM Log" };
+const views = () => ["bribe", "ledger", ...(game.user.isGM ? Object.keys(gmViews) : [])];
+const viewLabel = (view) => gmViews[view] ?? label(view === "bribe" ? "Bribe" : "Ledger");
+
+export const bribeBoxEnabled = () => setting("bribeBoxEnabled");
 
 function selectedChoice(value) {
   if (Object.hasOwn(visibilityChoices, value)) return value;
@@ -38,11 +47,21 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
   busy = false;
 
   async _prepareContext() {
-    if (game.user.isGM) {
+    const view = views().includes(this.view) ? this.view : "bribe";
+    const context = { view, [view]: true };
+    if (view === "gmLedger" || view === "gmLog") {
       const entries = await readLedger();
+      if (view === "gmLog") {
+        context.log = entries.toReversed().map((entry) => ({
+          ...entry,
+          time: new Date(entry.time).toLocaleString(),
+          label: visibilityNames[entry.visibility]
+        }));
+        return context;
+      }
       const rows = summarize(entries).map(priced);
       return {
-        gm: true,
+        ...context,
         rows,
         announce: setting("bribeAnnouncements"),
         announceName,
@@ -50,19 +69,14 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
           coins: rows.reduce((sum, row) => sum + row.coins, 0),
           anon: rows.reduce((sum, row) => sum + row.anon, 0),
           secret: rows.reduce((sum, row) => sum + row.secret, 0)
-        }),
-        log: entries.toReversed().map((entry) => ({
-          ...entry,
-          time: new Date(entry.time).toLocaleString(),
-          label: visibilityNames[entry.visibility]
-        }))
+        })
       };
     }
     const visible = setting("bribePublic");
     const rows = [...visible.named, { name: label("ChoiceAnon"), coins: visible.anon, anon: true }].map(priced);
     const selected = selectedChoice(setting("bribeVisibility"));
     return {
-      bribe: this.view === "bribe",
+      ...context,
       rows,
       tab: tabText(),
       status: this.status,
@@ -83,12 +97,13 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
     const header = this.element.querySelector(".window-header");
     for (const button of header.querySelectorAll(".bribe-view")) button.remove();
     const close = header.querySelector('[data-action="close"]');
-    for (const view of game.user.isGM ? ["ledger"] : ["bribe", "ledger"]) {
+    for (const view of views()) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "bribe-view";
-      button.textContent = game.user.isGM ? "Ledger" : label(view === "bribe" ? "Bribe" : "Ledger");
-      button.setAttribute("aria-pressed", String(game.user.isGM || view === this.view));
+      button.dataset.view = view;
+      button.textContent = viewLabel(view);
+      button.setAttribute("aria-pressed", String(view === context.view));
       button.addEventListener("click", async () => {
         if (view === this.view || this.busy) return;
         this.view = view;
@@ -127,14 +142,9 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  _onClose(options) {
-    super._onClose(options);
-    launcher?.setAttribute("aria-expanded", "false");
-  }
-
   async toss(body) {
     if (this.busy || !setting("bribeBoxEnabled")) return;
-    if (!game.users.activeGM || !game.socket.connected) {
+    if (!game.user.isGM && (!game.users.activeGM || !game.socket.connected)) {
       body.querySelector(".bribe-coin").style.translate = "";
       body.querySelector(".bribe-status").textContent = this.status = label("NeedGM");
       return;
@@ -165,10 +175,12 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
       : null;
     clink(fall ? 0.45 : 0);
     try {
-      await askGM("bribeToss", { visibility, note: this.note });
+      if (!game.user.isGM) await askGM("bribeToss", { visibility, note: this.note });
       await fall?.finished;
       this.note = note.value = "";
-      this.status = label(`Delivered${visibilityNames[visibility]}`);
+      this.status = game.user.isGM
+        ? "Test toss. GMs can't bribe themselves, so nothing was recorded."
+        : label(`Delivered${visibilityNames[visibility]}`);
       if (motion()) {
         sack.animate([{ transform: "rotate(-4deg)" }, { transform: "rotate(3deg)" }, { transform: "none" }], 450);
         token.animate(
@@ -203,26 +215,15 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-let launcher;
 let box;
-let unread = 0;
 
 function requestOwnTab() {
   askGM("bribeRead").catch((error) => ui.notifications.warn(error.message));
 }
 
-function labelLauncher() {
-  if (!launcher) return;
-  const title = game.user.isGM ? "Open the bribe ledger" : label("Open");
-  const count = unread === 1 ? "1 new bribe" : `${unread} new bribes`;
-  launcher.title = launcher.ariaLabel = unread ? `${title}, ${count}` : title;
-  if (unread) launcher.dataset.unread = String(unread);
-  else delete launcher.dataset.unread;
-}
-
 function refresh() {
   if (!box?.rendered) return;
-  if (game.user.isGM || box.view === "ledger") box.render();
+  if (box.view !== "bribe") box.render();
   else {
     const total = box.element.querySelector(".bribe-tab-total");
     if (total) total.textContent = tabText();
@@ -230,10 +231,6 @@ function refresh() {
 }
 
 function showToast(message, privateToast) {
-  if (privateToast && !box?.rendered) {
-    unread++;
-    labelLauncher();
-  }
   let stack = document.querySelector("#bribe-toasts");
   if (!stack) {
     stack = document.createElement("div");
@@ -257,36 +254,15 @@ function showToast(message, privateToast) {
   }, 4000);
 }
 
-function mountLauncher(_app, element) {
-  const list = element.querySelector("#scene-controls-layers");
-  if (!list) return;
-  list.querySelector(".bribe-launcher-item")?.remove();
-  if (!setting("bribeBoxEnabled")) return;
-  const item = document.createElement("li");
-  item.className = "bribe-launcher-item";
-  launcher = document.createElement("button");
-  launcher.id = "bribe-launcher";
-  launcher.type = "button";
-  launcher.className = "control ui-control";
-  launcher.innerHTML = cornerArt;
-  labelLauncher();
-  launcher.setAttribute("aria-controls", "my-bribe-box");
-  launcher.setAttribute("aria-expanded", String(Boolean(box?.rendered)));
-  launcher.addEventListener("click", async () => {
-    box ??= new BribeBox(game.user.isGM ? { window: { title: "The Bribe Ledger" } } : {});
-    if (box.rendered) return box.close();
-    try {
-      await box.render({ force: true });
-      unread = 0;
-      labelLauncher();
-      launcher?.setAttribute("aria-expanded", "true");
-      if (!game.user.isGM) requestOwnTab();
-    } catch (error) {
-      ui.notifications.error(error.message);
-    }
-  });
-  item.append(launcher);
-  list.prepend(item);
+export async function toggleBribeBox() {
+  box ??= new BribeBox();
+  if (box.rendered) return box.close();
+  try {
+    await box.render({ force: true });
+    if (!game.user.isGM) requestOwnTab();
+  } catch (error) {
+    ui.notifications.error(error.message);
+  }
 }
 
 export function setupBribeBox() {
@@ -294,14 +270,14 @@ export function setupBribeBox() {
   Hooks.once("init", () => {
     game.settings.register(MODULE_ID, "bribeBoxEnabled", {
       name: "Bribe Box",
-      hint: "Show the Bribe Box corner button and enable coin tosses.",
+      hint: "Show the Bribe Box in Table Tools and enable coin tosses.",
       scope: "world",
       config: true,
       type: Boolean,
       default: true,
       onChange: () => {
         if (!setting("bribeBoxEnabled")) box?.close();
-        ui.controls?.render();
+        Hooks.callAll(`${MODULE_ID}.bribeBoxToggled`);
       }
     });
     game.settings.register(MODULE_ID, "bribeAnnouncements", {
@@ -336,7 +312,6 @@ export function setupBribeBox() {
   Hooks.once("ready", () => {
     document.body.insertAdjacentHTML("beforeend", definitions);
   });
-  Hooks.on("renderSceneControls", mountLauncher);
   Hooks.on("userConnected", (user, connected) => {
     if (user.isGM && connected && box?.rendered && !game.user.isGM) requestOwnTab();
   });

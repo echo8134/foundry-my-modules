@@ -456,7 +456,7 @@
   "MY_MODULES.BribeBox.Ledger": "Ledger",
   "MY_MODULES.BribeBox.LedgerHeading": "The Ledger",
   "MY_MODULES.BribeBox.Instructions": "One gold coin is ten euros. Drag it into the sack.",
-  "MY_MODULES.BribeBox.Drag": "10 € · drag me",
+  "MY_MODULES.BribeBox.Drag": "drag me",
   "MY_MODULES.BribeBox.Who": "Who else hears about it?",
   "MY_MODULES.BribeBox.ChoiceSecret": "Nobody",
   "MY_MODULES.BribeBox.ChoiceAnon": "Anonymous",
