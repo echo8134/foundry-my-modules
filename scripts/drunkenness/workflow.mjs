@@ -41,23 +41,37 @@ function enqueue(actor, run) {
   return queues.get(key).add(run);
 }
 
-async function save(actor, dc, key) {
+// The GM's client rolls for a player. Post as that player, in the message mode the player chose.
+function chatAs(user, mode) {
+  // ChatMessage.applyMode whispers a self roll to the client that creates it, which would be the GM's.
+  if (mode === "self") return { data: { author: user.id, whisper: [user.id] }, mode: "gm" };
+  return { data: { author: user.id }, mode: CONFIG.ChatMessage.modes[mode] ? mode : undefined };
+}
+
+async function save(actor, dc, key, chat) {
   const rolls = await actor.rollSavingThrow(
     { ability: "con", target: dc },
     { configure: false },
-    { data: { flavor: game.i18n.format(`${I18N}.${key}`, { dc }) } }
+    {
+      data: { flavor: game.i18n.format(`${I18N}.${key}`, { dc }), ...chat?.data },
+      ...(chat?.mode && { rollMode: chat.mode })
+    }
   );
   return rolls?.[0];
 }
 
-async function setLevel(actor, state, units, level, drinking) {
+async function setLevel(actor, state, units, level, drinking, chat) {
   let hours;
   if (level === 6 && state.level !== 6) {
     const roll = await new Roll("1d4 + 8").evaluate();
-    await roll.toMessage({
-      flavor: game.i18n.localize(`${I18N}.SleepRoll`),
-      speaker: ChatMessage.getSpeaker({ actor })
-    });
+    await roll.toMessage(
+      {
+        flavor: game.i18n.localize(`${I18N}.SleepRoll`),
+        speaker: ChatMessage.getSpeaker({ actor }),
+        ...chat?.data
+      },
+      { messageMode: chat?.mode }
+    );
     hours = roll.total;
   }
   const next = nextDrinkState(state, units, level, game.time.worldTime, hours);
@@ -69,19 +83,19 @@ async function setLevel(actor, state, units, level, drinking) {
   await syncDrunkennessEffects(actor, next, enabled());
 }
 
-async function countDrink(actor, state, units) {
+async function countDrink(actor, state, units, chat) {
   if (state.level === 6 || !Number.isSafeInteger(state.units + units + 10)) return;
   let level = state.level;
   for (const dc of drinkSaveDCs(state.units, units, freeUnits(actor))) {
-    const roll = await save(actor, dc, "DrinkSave");
+    const roll = await save(actor, dc, "DrinkSave", chat);
     if (!roll) return;
     if (roll.total < dc) level = failedDrinkSave(level, units);
     if (level === 6) break;
   }
-  await setLevel(actor, state, state.units + units, level, true);
+  await setLevel(actor, state, state.units + units, level, true, chat);
 }
 
-async function reconcile(actor) {
+async function reconcile(actor, chat) {
   const state = drunkennessState(actor);
   const now = game.time.worldTime;
   if (enabled() && due(state, now)) {
@@ -103,7 +117,7 @@ async function reconcile(actor) {
     if (next.pendingHangover && next.pendingHangover.at <= now) {
       const { at, dc } = next.pendingHangover;
       await syncDrunkennessEffects(actor, next, true);
-      const roll = await save(actor, dc, "HangoverSave");
+      const roll = await save(actor, dc, "HangoverSave", chat);
       if (roll) {
         const until = at + Math.max(0, dc - roll.total) * HOUR;
         if (until > now) next.hangoverUntil = Math.max(next.hangoverUntil ?? until, until);
@@ -130,12 +144,13 @@ async function handle(request, { user }) {
     !["correct", "drink", "refresh", "toggle"].includes(request.action)
   )
     return;
+  const chat = chatAs(user, request.messageMode);
   return enqueue(actor, async () => {
-    await reconcile(actor);
+    await reconcile(actor, chat);
     if (!enabled()) return;
     const state = drunkennessState(actor);
-    if (request.action === "toggle") await setLevel(actor, state, state.units, state.level ? 0 : 1, false);
-    if (request.action === "drink" && request.units > 0) await countDrink(actor, state, request.units);
+    if (request.action === "toggle") await setLevel(actor, state, state.units, state.level ? 0 : 1, false, chat);
+    if (request.action === "drink" && request.units > 0) await countDrink(actor, state, request.units, chat);
     if (
       request.action === "correct" &&
       user.isGM &&
@@ -143,14 +158,14 @@ async function handle(request, { user }) {
       request.level >= 0 &&
       request.level <= 6
     ) {
-      await setLevel(actor, state, request.units, request.level, false);
+      await setLevel(actor, state, request.units, request.level, false, chat);
     }
   });
 }
 
 async function request(actor, action, units = 0, level) {
   const authority = updater(actor);
-  const data = { action, actor: actor.uuid, units, level };
+  const data = { action, actor: actor.uuid, units, level, messageMode: CONFIG.Dice.BasicRoll.getMessageMode() };
   if (authority?.isSelf) return handle(data, { user: game.user });
   if (!authority) return;
   // User.query broadcasts to every session of the account. Address the action to the first tab that answers.
