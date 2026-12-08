@@ -150,6 +150,22 @@ await run(async () => {
             .map((msg) => ({ dc: msg.rolls[0].options.target, total: msg.rolls[0].total })),
         actorId
       );
+    // The GM's tab rolls a player's save. The message still belongs to the player, in the player's message mode.
+    const lastSaves = (count) =>
+      player.evaluate(
+        (id, count) =>
+          game.messages
+            .filter((msg) => msg.speaker.actor === id && msg.type === "save" && msg.system.ability === "con")
+            .slice(-count)
+            .map((msg) => ({ author: msg.author?.name, whisper: msg.whisper.map((id) => game.users.get(id)?.name) })),
+        actorId,
+        count
+      );
+    const messageModes = async (gmMode, playerMode) => {
+      for (const page of [gm, otherGM])
+        await page.evaluate((mode) => game.settings.set("core", "messageMode", mode), gmMode);
+      await player.evaluate((mode) => game.settings.set("core", "messageMode", mode), playerMode);
+    };
     const rest = (advanceTime) =>
       gm.evaluate(
         (id, advanceTime) =>
@@ -296,11 +312,17 @@ await run(async () => {
     });
 
     await check("the third unit tests DC 13 and gives advantage on Charisma checks", async () => {
+      await messageModes("gm", "public");
       await drinkOne(player, sheet);
       await expectCounters(3, 1);
       await expectBottle(true);
       const rolls = await saves();
       assert(rolls.length === 1 && rolls[0].dc === 13 && rolls[0].total < 13, JSON.stringify(rolls));
+      const posted = await lastSaves(1);
+      assert(
+        posted.length === 1 && posted[0].author === PLAYER_NAME && !posted[0].whisper.length,
+        `the player's public save should be the player's own message: ${JSON.stringify(posted)}`
+      );
       const [check, skill, save] = await player.evaluate(async (id) => {
         const actor = game.actors.get(id);
         const quiet = { configure: false };
@@ -318,6 +340,7 @@ await run(async () => {
     });
 
     await check("a two-unit cocktail with one failure adds two levels and replaces Charisma advantage", async () => {
+      await messageModes("public", "self");
       await player.bringToFront();
       await player.locator(`${HUD} [data-drink-action="amount"]`).click();
       const field = player.locator(`${DIALOG} input[name="units"]`);
@@ -345,6 +368,13 @@ await run(async () => {
       }
       const dcs = (await saves()).map(({ dc }) => dc);
       assert(dcs.join(",") === "13,14,15", JSON.stringify(dcs));
+      const selfRolls = await lastSaves(2);
+      assert(
+        selfRolls.length === 2 &&
+          selfRolls.every(({ author, whisper }) => author === PLAYER_NAME && whisper.join() === PLAYER_NAME),
+        `the player's self rolls should be whispered to the player alone: ${JSON.stringify(selfRolls)}`
+      );
+      await messageModes("public", "public");
       const modes = await player.evaluate(async (id) => {
         const actor = game.actors.get(id);
         const results = [];
