@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.24](https://github.com/echo8134/foundry-my-modules/compare/v0.10.23...v0.10.24) (2026-12-08)
+
+
+### Bug Fixes
+
+* **drunkenness:** post a player's drink saves as that player ([#128](https://github.com/echo8134/foundry-my-modules/issues/128)) ([f9b8dca](https://github.com/echo8134/foundry-my-modules/commit/f9b8dcaafc4994babf7926fe1a36351b2a5c8866))
+
 ## [0.10.23](https://github.com/echo8134/foundry-my-modules/compare/v0.10.22...v0.10.23) (2026-12-07)
 
 
