@@ -5,6 +5,7 @@ import { fail, renderCard, t } from "./views.mjs";
 const path = (flag) => `flags.${MODULE_ID}.${flag}`;
 const id = () => foundry.utils.randomID();
 const chargeSlot = (kit) => kit.getFlag(MODULE_ID, "nextHarvestCharge") ?? "HarvestKitCharge";
+const pendingReservations = new WeakSet();
 
 const actions = {
   appraise: { prefix: "Apr", claim: "corpseClaim", record: "appraisalRecord" },
@@ -181,7 +182,7 @@ async function reserveCharge(kit, token, slot, receipt, action, round) {
   const existing = kit.effects.get(slot);
   if (existing?.getFlag(MODULE_ID, "harvestReservation")?.receipt === receipt.id) return existing;
   if (chargeSlot(kit) !== slot || kit.system.uses.value < 1) fail("kitChanged");
-  if (existing) fail("busy");
+  if (existing || pendingReservations.has(kit)) fail("busy");
   // Only one receipt can claim this charge. Debiting moves the kit to a new slot even across manual refills.
   const data = {
     _id: slot,
@@ -194,12 +195,15 @@ async function reserveCharge(kit, token, slot, receipt, action, round) {
     }
   };
   let reservation;
+  pendingReservations.add(kit);
   try {
     [reservation] = await kit.createEmbeddedDocuments("ActiveEffect", [data], { keepId: true });
   } catch (error) {
     if (error.message?.includes(`_id [${slot}] already exists within the parent collection`))
       fail("busy", undefined, { cause: error });
     throw error;
+  } finally {
+    pendingReservations.delete(kit);
   }
   if (reservation?.getFlag(MODULE_ID, "harvestReservation")?.receipt !== receipt.id) fail("saveError");
   return reservation;
@@ -238,11 +242,15 @@ export async function recordAward(token, plan) {
   checkAwardRound(token, plan);
   const round = plan.round ?? 0;
   // The approved plan stays in a GM whisper. A token's flags are visible to players on the scene.
-  const receipt = await ChatMessage.create({
-    whisper: game.users.filter((user) => user.isGM).map((user) => user.id),
-    content: t(action === "gather" ? "gatherApproved" : "approved", { target: foundry.utils.escapeHTML(token.name) }),
-    flags: { [MODULE_ID]: { harvestAward: plan } }
-  });
+  const receipt = await ChatMessage.create(
+    {
+      whisper: game.users.filter((user) => user.isGM).map((user) => user.id),
+      content: t(action === "gather" ? "gatherApproved" : "approved", { target: foundry.utils.escapeHTML(token.name) }),
+      flags: { [MODULE_ID]: { harvestAward: plan } }
+    },
+    // A failed reservation can delete the receipt while Foundry 14 still animates its notification.
+    { notify: false }
+  );
   if (!receipt) fail("saveError");
   const actor = fromUuidSync(plan.actor);
   try {
