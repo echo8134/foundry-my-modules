@@ -7,6 +7,13 @@
 
 * **harvesting:** prevent GM browser errors on competing approvals ([#134](https://github.com/echo8134/foundry-my-modules/issues/134)) ([6a04404](https://github.com/echo8134/foundry-my-modules/commit/6a0440474c5e62ba9ea26682e517668f860eb5ac)), closes [#97](https://github.com/echo8134/foundry-my-modules/issues/97)
 
+## [0.10.25](https://github.com/echo8134/foundry-my-modules/compare/v0.10.24...v0.10.25) (2026-12-14)
+
+
+### Bug Fixes
+
+* **harvesting:** prevent GM browser errors on competing approvals ([#134](https://github.com/echo8134/foundry-my-modules/issues/134)) ([6a04404](https://github.com/echo8134/foundry-my-modules/commit/6a0440474c5e62ba9ea26682e517668f860eb5ac)), closes [#97](https://github.com/echo8134/foundry-my-modules/issues/97)
+
 ## [0.10.24](https://github.com/echo8134/foundry-my-modules/compare/v0.10.23...v0.10.24) (2026-12-08)
 
 
