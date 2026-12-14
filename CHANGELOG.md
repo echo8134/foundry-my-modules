@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.26](https://github.com/echo8134/foundry-my-modules/compare/v0.10.25...v0.10.26) (2026-12-14)
+
+
+### Features
+
+* **settings:** let GMs choose which features run in each world ([#138](https://github.com/echo8134/foundry-my-modules/issues/138)) ([313898c](https://github.com/echo8134/foundry-my-modules/commit/313898c87bbe5fb0a81dddeac41bff34313aa1ea))
+
 ## [0.10.25](https://github.com/echo8134/foundry-my-modules/compare/v0.10.24...v0.10.25) (2026-12-14)
 
 
