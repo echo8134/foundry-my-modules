@@ -165,11 +165,11 @@ async function checkFirstLoad() {
     await player.browserContext().close();
   }
   const firstGM = await joinGamemaster("en");
-  await waitFor(firstGM, (id) => game.settings.get(id, "settingsSchema") === 1, MODULE_ID);
+  await waitForMigration(firstGM);
   await checkFresh(firstGM);
 }
 
-async function checkTwoGMs() {
+async function pauseMigration(before = "bribeBoxEnabled") {
   const { gm, reload } = await prepareWorld("en");
   assert(reload, "start with a new world and the module inactive");
   const secondName = "Second GM";
@@ -183,13 +183,13 @@ async function checkTwoGMs() {
     secondName
   );
 
-  await gm.evaluateOnNewDocument((id) => {
+  await gm.evaluateOnNewDocument((key) => {
     window.addEventListener("FoundryFrameworkLoaded", () => {
       Hooks.once("setup", () => {
         const Setting = getDocumentClass("Setting");
         const create = Setting.createDocuments;
         Setting.createDocuments = async function (data, options) {
-          if (data.some((s) => s.key.startsWith(`${id}.`))) {
+          if (data.some((s) => s.key === key)) {
             Setting.createDocuments = create;
             await new Promise((resolve) => (window.resumeMigration = resolve));
           }
@@ -197,18 +197,20 @@ async function checkTwoGMs() {
         };
       });
     });
-  }, MODULE_ID);
+  }, `${MODULE_ID}.${before}`);
   await gm.reload({ waitUntil: "domcontentloaded" });
   await waitFor(gm, () => !!window.resumeMigration);
   const second = await join(secondName, "", "en");
   await waitFor(gm, () => !game.user.isActiveGM);
   assert(await second.evaluate(() => game.user.isActiveGM), "the second GM did not become active");
   await expectSettings(second, { settingsSchema: 0 });
-  await gm.evaluate(() => window.resumeMigration());
-  await waitFor(second, (id) => game.settings.get(id, "settingsSchema") === 1, MODULE_ID);
-  await second.reload({ waitUntil: "domcontentloaded" });
-  await waitFor(second, () => globalThis.game?.ready);
-  const records = await second.evaluate(
+  return { gm, second, firstId: await gm.evaluate(() => game.userId) };
+}
+
+const waitForMigration = (page) => waitFor(page, (id) => game.settings.get(id, "settingsSchema") === 1, MODULE_ID);
+
+async function migrationRecords(page) {
+  const records = await page.evaluate(
     (id) =>
       game.settings.storage
         .get("world")
@@ -216,13 +218,77 @@ async function checkTwoGMs() {
         .map((s) => [s.key, s._stats.lastModifiedBy]),
     MODULE_ID
   );
-  const firstId = await gm.evaluate(() => game.userId);
-  assert(new Map(records).size === records.length, "duplicate world settings");
+  const writers = new Map(records);
+  assert(writers.size === records.length, "duplicate world settings");
+  return writers;
+}
+
+async function checkTwoGMs() {
+  const { gm, second, firstId } = await pauseMigration();
+  await gm.evaluate(() => window.resumeMigration());
+  await waitForMigration(second);
+  await second.reload({ waitUntil: "domcontentloaded" });
+  await waitFor(second, () => globalThis.game?.ready);
+  const records = await migrationRecords(second);
   assert(
-    records.every(([, writer]) => writer === firstId),
+    [...records.values()].every((writer) => writer === firstId),
     "the second GM also wrote settings"
   );
   await expectSettings(second, { settingsSchema: 1, questFolder: "Old Quests", partyGlanceEnabled: true });
+}
+
+async function checkTakeover() {
+  const { gm, second, firstId } = await pauseMigration("soundboardEnabled");
+  await expectSettings(second, { bribeBoxEnabled: true, settingsSchema: 0 });
+  if (stage === "writer-reload") {
+    await gm.reload({ waitUntil: "domcontentloaded" });
+    await waitFor(gm, () => globalThis.game?.ready);
+  } else await gm.browserContext().close();
+  await waitForMigration(second);
+  const records = await migrationRecords(second);
+  const secondId = await second.evaluate(() => game.userId);
+  assert(records.get(`${MODULE_ID}.bribeBoxEnabled`) === firstId, "overwrote the first GM's switch");
+  assert(records.get(`${MODULE_ID}.settingsSchema`) === secondId, "the connected GM did not finish");
+  await expectSettings(second, { soundboardEnabled: true, levelsEnabled: true, partyGlanceEnabled: true });
+}
+
+async function checkPendingSave() {
+  const { gm, second } = await pauseMigration();
+  await openSettings(second);
+  const field = (key) => `${tab} [name="${MODULE_ID}.${key}"]`;
+  const levels = await second.$eval(field("levelsEnabled"), (input) => input.checked);
+  await second.locator(field("soundboardEnabled")).click();
+  await second.locator("#settings-config button[type=submit]").click();
+  await second.waitForSelector("#settings-config", { hidden: true });
+  await expectSettings(second, { settingsSchema: 0 });
+  await gm.evaluate(() => window.resumeMigration());
+  await waitForMigration(second);
+  await expectSettings(second, { levelsEnabled: true, partyGlanceEnabled: true, soundboardEnabled: false });
+  assert(levels, "the form showed a pending default-on feature as off");
+  await migrationRecords(second);
+}
+
+async function checkPendingRender() {
+  const { gm, second } = await pauseMigration();
+  await second.evaluate(() => {
+    const sheet = game.settings.sheet;
+    const prepare = sheet._prepareContext;
+    sheet._prepareContext = async function (...args) {
+      this._prepareContext = prepare;
+      const context = await prepare.apply(this, args);
+      await new Promise((resolve) => (window.finishRender = resolve));
+      return context;
+    };
+  });
+  const opening = openSettings(second);
+  await waitFor(second, () => !!window.finishRender);
+  await gm.evaluate(() => window.resumeMigration());
+  await waitForMigration(second);
+  await second.evaluate(() => window.finishRender());
+  await opening;
+  await expectSettings(second, { levelsEnabled: true });
+  const levels = await second.$eval(`${tab} [name="${MODULE_ID}.levelsEnabled"]`, (input) => input.checked);
+  assert(levels, "the form shows Levels as off after migration completed during render");
 }
 
 await run(async () => {
@@ -231,9 +297,15 @@ await run(async () => {
     return check("a player preference before the first GM load leaves all switches off", checkFirstLoad);
   if (stage === "two-gms")
     return check("a GM handoff during the first write keeps one writer and one document per key", checkTwoGMs);
+  if (stage === "writer-left" || stage === "writer-reload")
+    return check(`the connected GM finishes without reloading (${stage})`, checkTakeover);
+  if (stage === "pending-save")
+    return check("saving settings during migration preserves untouched defaults and the GM's edit", checkPendingSave);
+  if (stage === "pending-render")
+    return check("switches reflect the migration that finished while the form opened", checkPendingRender);
   assert(
     ["install", "restart", "current", "upgrade", "later"].includes(stage),
-    "Choose install, restart, current, upgrade, later, import, player-first or two-gms"
+    "Choose a settings migration stage from the README"
   );
   const gm = await joinGamemaster("en");
   const version = await gm.evaluate((id) => game.modules.get(id).version, MODULE_ID);
@@ -258,7 +330,7 @@ await run(async () => {
     });
     return;
   }
-  await waitFor(gm, (id) => game.settings.get(id, "settingsSchema") === 1, MODULE_ID);
+  await waitForMigration(gm);
   const player = await join(PLAYER_NAME, "", "en");
   if (stage === "install") {
     await check("first activation leaves a new world quiet for both users", async () => {
