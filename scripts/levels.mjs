@@ -91,7 +91,7 @@ export function setupLevels() {
     game.settings.register(MODULE_ID, SHOW_LEVELS, {
       name: "MY_MODULES.Settings.ShowLevels",
       hint: "MY_MODULES.Settings.ShowLevelsHint",
-      scope: "client",
+      scope: "user",
       config: false,
       type: Boolean,
       default: true,

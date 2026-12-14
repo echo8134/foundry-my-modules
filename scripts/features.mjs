@@ -24,14 +24,7 @@ export function registerFeature(id, { key = `${id}Enabled`, onChange, requiresRe
 }
 
 function usedBefore() {
-  if (game.settings.storage.get("world").some((setting) => setting.key.startsWith(`${MODULE_ID}.`))) return true;
-  const flagged = (doc) => doc.flags?.[MODULE_ID];
-  if (["actors", "journal", "users", "messages"].some((key) => game.data[key]?.some(flagged))) return true;
-  return game.data.scenes.some(
-    (scene) =>
-      flagged(scene) ||
-      ["levels", "tokens", "tiles", "lights", "sounds", "walls"].some((key) => scene[key]?.some(flagged))
-  );
+  return game.settings.storage.get("world").some(({ key, user }) => user === null && key.startsWith(`${MODULE_ID}.`));
 }
 
 function legacyFeatures() {
@@ -61,7 +54,7 @@ function legacyFeatures() {
 }
 
 async function migrate() {
-  if (!game.user.isActiveGM || game.settings.get(MODULE_ID, SCHEMA)) return;
+  if (game.settings.get(MODULE_ID, SCHEMA)) return;
   for (const [key, value] of pending) {
     if (!saved(key)) await game.settings.set(MODULE_ID, key, value);
   }
@@ -88,7 +81,12 @@ export function setupFeatures() {
     for (const id of startup) registerFeature(id, { requiresReload: true });
   });
   Hooks.once("ready", () => {
-    if (!game.user.isActiveGM || game.settings.get(MODULE_ID, SCHEMA)) return;
+    if (game.settings.get(MODULE_ID, SCHEMA)) return;
+    // Foundry lists users in connection order. A later GM can become activeGM while the first one is still writing.
+    const writer = game.data.activeUsers
+      .map((id) => game.users.get(id))
+      .find((user) => user?.isGM && user.can("SETTINGS_MODIFY"));
+    if (writer !== game.user) return;
     if (navigator.locks) return navigator.locks.request(`${MODULE_ID}.${game.world.id}.${SCHEMA}`, migrate);
     return migrate();
   });

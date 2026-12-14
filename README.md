@@ -20,7 +20,9 @@ Each new world starts with every feature off. As GM, open **Configure Settings**
 
 Use the **Configure** button below a switch to edit its options. Players see only menus with personal options. For example, the GM enables the Action HUD for the world and each player chooses whether to show it. **Save Changes** applies the options. **Cancel** discards your edits. Turning a feature off preserves its options.
 
-When you update from 0.10.25, the module looks for saved module settings or flags on world documents. It keeps existing choices and restores the former defaults for features you never configured. A world with no saved evidence of use starts with everything off. A world setting records that this check has run, so later updates keep your choices.
+On the first start after an update from 0.10.25, the module checks for its saved world settings. If it finds any, it keeps existing choices and restores the former defaults for features you never configured. Imported content and personal preferences do not count. Even an older world starts with everything off if it has no saved world settings for this module. A world setting records that this check has run, so later updates keep your choices.
+
+Turning off **Levels and map variants** or **Quest Log** also pauses automatic updates to their data. Scene and token edits made while Levels is off skip variant updates. Quest edits made while Quest Log is off skip journal updates, including ownership changes.
 
 ## Features
 
@@ -112,7 +114,7 @@ Hover a player’s row in the player list at the bottom left to see its cursor t
 <details>
 <summary><h3>Every level in the level navigation</h3></summary>
 
-Open **Configure levels and map variants**. **Show every level** lists all levels under the scene name. **Levels as a dropdown** folds the list into one row that names the current level. Click the row to expand or collapse the list. Both options start off.
+Open **Configure levels and map variants**. **Customize my level navigation** follows your player account across devices. Each browser remembers the individual display options. **Show every level** lists all levels under the scene name. **Levels as a dropdown** folds the list into one row that names the current level. Click the row to expand or collapse the list. Both options start off.
 
 A GM can save a camera center and zoom for each floor. Pan and zoom to the desired view, right-click the current level in scene navigation, and choose **Save view for this level**. For a single-level scene, right-click the scene name. When an alternate map variant is active, **Save view for this variant** gives it its own framing. Everyone viewing the floor sees its saved view on entry and can then pan and zoom freely.
 
@@ -388,10 +390,11 @@ api.rollName(actor); // a name from the actor's name tables, or null
 
 ### Test the settings migration
 
-Run `node e2e/settings-lifecycle.e2e.mjs <stage>` against two disposable dnd5e worlds. Keep the same world data between stages of each test.
+Run `node e2e/settings-lifecycle.e2e.mjs <stage>` against disposable dnd5e worlds. Give each test server its own copy of the system. Keep the same world data between stages of each test.
 
 1. In a new world, run `install`. Restart the server and run `restart`.
 2. In another new world with module 0.10.25, run `current` to save a mix of defaults and custom options. Install the new module, restart Foundry, and run `upgrade`. This checks the migration and changes several settings. Advance the test manifest version, restart Foundry, and run `later` to check those changes survived.
+3. Run `import`, `player-first` and `two-gms` in separate fresh worlds with the new module installed and inactive. These tests cover imported flags, a player's saved preference before the first GM loads the module, and a second GM joining during migration.
 
 ## Release
 

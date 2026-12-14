@@ -31,7 +31,7 @@
   "MY_MODULES.Settings.levels.Hint": "Customize level navigation, switch map variants and save camera views.",
   "MY_MODULES.Settings.levels.Configure": "Configure levels and map variants",
   "MY_MODULES.Settings.ShowLevels": "Customize my level navigation",
-  "MY_MODULES.Settings.ShowLevelsHint": "Use my display options for the level list and map variants in this browser.",
+  "MY_MODULES.Settings.ShowLevelsHint": "This choice applies on all your devices. Each browser remembers its own display options.",
   "MY_MODULES.Settings.hotbar.Name": "Hide macro hotbar",
   "MY_MODULES.Settings.hotbar.Hint": "Let each player hide or show their own macro hotbar.",
   "MY_MODULES.Settings.hotbar.Configure": "Configure macro hotbar",

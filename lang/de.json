@@ -31,7 +31,7 @@
   "MY_MODULES.Settings.levels.Hint": "Passe die Ebenennavigation an, wechsle Kartenvarianten und speichere Kameraansichten.",
   "MY_MODULES.Settings.levels.Configure": "Ebenen und Kartenvarianten konfigurieren",
   "MY_MODULES.Settings.ShowLevels": "Ebenennavigation anpassen",
-  "MY_MODULES.Settings.ShowLevelsHint": "Verwendet in diesem Browser meine Anzeigeoptionen für die Ebenenliste und Kartenvarianten.",
+  "MY_MODULES.Settings.ShowLevelsHint": "Diese Auswahl gilt auf allen deinen Geräten. Jeder Browser speichert seine eigenen Anzeigeoptionen.",
   "MY_MODULES.Settings.hotbar.Name": "Makroleiste ausblenden",
   "MY_MODULES.Settings.hotbar.Hint": "Alle können ihre eigene Makroleiste ein- oder ausblenden.",
   "MY_MODULES.Settings.hotbar.Configure": "Makroleiste konfigurieren",
