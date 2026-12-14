@@ -4,15 +4,6 @@ const rollPrompt = ".harvest-roll [data-action=roll]";
 const review = ".harvest-review";
 const status = "#token-hud .my-harvest-status";
 
-// The competing confirmations make Foundry core log two errors.
-const expectedErrors = [
-  // The losing reservation collides on the charge's ActiveEffect id, which the workflow reports as busy.
-  /^\[GM\] SocketError: The _id \[\w+\] already exists within the parent collection: Item \[\w+\] effects$/,
-  // The losing receipt is deleted while Foundry 14.370 still animates its chat notification. ChatLog#postOne does not
-  // await #postNotification, so a queued delete removes the card and #postNotification then reads it as null.
-  /^\[GM\] TypeError: Cannot set properties of null \(setting 'hidden'\)\n\s+at #postNotification \(/
-];
-
 function openHUD(page, id) {
   return page.evaluate(async (id) => {
     const token = canvas.tokens.get(id);
@@ -433,9 +424,11 @@ await run(async () => {
               harvester.items.filter((i) => i.name === f.goodsName).reduce((sum, i) => sum + i.system.quantity, 0);
             const initial = quantity();
             const attempts = await Promise.allSettled(tokens.map(approve));
-            const loser = tokens[attempts.findIndex((a) => a.status === "rejected")];
+            const rejected = attempts.findIndex((a) => a.status === "rejected");
+            const loser = tokens[rejected];
             const first = {
               winners: attempts.filter((a) => a.status === "fulfilled").length,
+              failure: attempts[rejected]?.reason.harvestFailure?.name,
               spent: kit.system.uses.spent,
               gained: quantity() - initial,
               harvested: tokens.filter((t) => t.getFlag(m, "harvested")).length,
@@ -456,6 +449,7 @@ await run(async () => {
           MODULE_ID
         );
         const { first } = result;
+        assert(first.failure === "busy", JSON.stringify(first));
         assert(
           first.winners === 1 && first.spent === 10 && first.gained === 3 && first.harvested === 1 && !first.pending,
           JSON.stringify(first)
@@ -493,9 +487,8 @@ await run(async () => {
       );
       assert(reset === false, "the player could reset the completed harvest");
     });
-    await check("the GM and player browsers log no unexpected errors", async () => {
-      const unexpected = errors.filter((error) => !expectedErrors.some((pattern) => pattern.test(error)));
-      assert(unexpected.length === 0, unexpected.join("\n"));
+    await check("the GM and player browsers log no errors", async () => {
+      assert(errors.length === 0, errors.join("\n"));
     });
   } catch (error) {
     for (const page of [gm, player])
