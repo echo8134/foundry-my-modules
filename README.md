@@ -340,6 +340,14 @@ With **Hidden** selected, the skull tab disappears from character sheets for eve
 
 </details>
 
+## Troubleshooting
+
+### Bloodied (Blutig) already exists
+
+If Foundry reports `The _id [dnd5ebloodied000] already exists` after an HP drop, keep the world open in only one tab per account across all devices. To keep two GM clients connected, use separate Foundry accounts. On one computer, use separate browser profiles so each GM can sign in independently.
+
+dnd5e 6.1.0 checks which account changed the HP. When the actor reaches the Bloodied threshold, each tab signed in to that account tries to apply the effect. Foundry saves one effect and rejects the second request. See the [reproduction with this module disabled](https://github.com/echo8134/foundry-my-modules/issues/96#issuecomment-7328528060).
+
 ## Variant data
 
 A variant is a set of documents (Tile, AmbientLight, AmbientSound, Wall, or Token) with the flag `flags.foundry-my-modules.variant`.
