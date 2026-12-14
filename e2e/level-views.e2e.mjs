@@ -36,7 +36,7 @@ const switchVersion = (gm, level, version) =>
   gm.evaluate((m, id, v) => game.modules.get(m).api.setVariant(canvas.scene, id, v), MODULE_ID, level, version);
 
 await run(async () => {
-  const gm = await joinGamemaster("en");
+  const gm = await joinGamemaster("en", ["levelsEnabled"]);
   const previousScene = await gm.evaluate(() => game.scenes.active?.id);
   const { scene, ground, cellar } = await gm.evaluate(
     async (m, version) => {

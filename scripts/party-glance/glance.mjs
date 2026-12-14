@@ -3,18 +3,17 @@ import { registerFeatureMenu } from "../feature-menu.mjs";
 import { PartyGlanceConfig } from "./config.mjs";
 import { refresh, watchRings } from "./ring.mjs";
 import { DEFAULTS, ENABLED, SETTING } from "./settings.mjs";
-import { text } from "./text.mjs";
 
 export function setupPartyGlance() {
   Hooks.once("init", () => {
     if (game.system.id !== "dnd5e") return;
     game.settings.register(MODULE_ID, ENABLED, {
-      name: text("enabled"),
-      hint: text("menuHint"),
+      name: "MY_MODULES.PartyGlance.enabled",
+      hint: "MY_MODULES.PartyGlance.menuHint",
       scope: "world",
       config: true,
       type: Boolean,
-      default: true,
+      default: false,
       onChange: refresh
     });
     game.settings.register(MODULE_ID, SETTING, {
@@ -25,8 +24,8 @@ export function setupPartyGlance() {
       onChange: refresh
     });
     registerFeatureMenu(SETTING, ENABLED, {
-      name: text("menuName"),
-      label: text("menuLabel"),
+      name: "MY_MODULES.PartyGlance.menuName",
+      label: "MY_MODULES.PartyGlance.menuLabel",
       icon: "fa-solid fa-circle-nodes",
       type: PartyGlanceConfig,
       restricted: true

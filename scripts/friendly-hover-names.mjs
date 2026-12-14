@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled } from "./features.mjs";
 
 const SETTING = "friendlyHoverNames";
 const OVERRIDE = "friendlyHoverNameOverride";
@@ -63,12 +64,16 @@ export function setupFriendlyHoverNames() {
       name: "MY_MODULES.Names.FriendlyHover.Name",
       hint: "MY_MODULES.Names.FriendlyHover.Hint",
       scope: "world",
-      config: true,
+      config: false,
       type: Boolean,
       default: false,
       onChange: refreshNames
     });
+    if (featureEnabled("namesEnabled")) watchFriendlyNames();
   });
+}
+
+function watchFriendlyNames() {
   Hooks.on("refreshToken", refreshFriendlyHoverName);
   Hooks.on("preUpdateToken", prepareFriendlyHoverNameEdit);
   Hooks.on("updateToken", (token, changes) => {

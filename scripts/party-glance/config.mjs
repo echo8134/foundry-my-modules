@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
+import { MENU_BUTTONS } from "../feature-menu.mjs";
 import { ringRadius, slotAngles } from "./layout.mjs";
 import { DEFAULTS, DISTANCE, MAX_SLOTS, normalize, SETTING, TRIGGERS } from "./settings.mjs";
 import { GROUPS, STATS, slotAbbr } from "./stats.mjs";
@@ -19,13 +20,13 @@ function statGroups(selected) {
     options: options(
       Object.entries(STATS)
         .filter(([, stat]) => stat.group === group)
-        .map(([id, stat]) => [id, stat.label]),
+        .map(([id]) => [id, text(`stat.${id}`)]),
       selected
     )
   }));
   const loose = Object.entries(STATS)
     .filter(([, stat]) => !stat.group)
-    .map(([id, stat]) => [id, stat.label]);
+    .map(([id]) => [id, text(`stat.${id}`)]);
   return [...grouped, { label: "", options: options(loose, selected) }];
 }
 
@@ -140,7 +141,7 @@ export class PartyGlanceConfig extends HandlebarsApplicationMixin(ApplicationV2)
         index: i,
         number: i + 1,
         name: text("slot", { n: i + 1 }),
-        label: slot.stat ? STATS[slot.stat].label : text("emptyShort"),
+        label: slot.stat ? text(`stat.${slot.stat}`) : text("emptyShort"),
         abbr: slot.stat ? slotAbbr(slot) : text("emptyShort"),
         empty: !slot.stat,
         active: i === this.active,
@@ -164,10 +165,7 @@ export class PartyGlanceConfig extends HandlebarsApplicationMixin(ApplicationV2)
         };
       }),
       flags: FLAGS.map((id) => ({ id, label: text(id), value: this.draft[id] })),
-      buttons: [
-        { type: "button", action: "reset", icon: "fa-solid fa-rotate-left", label: text("reset") },
-        { type: "submit", icon: "fa-solid fa-floppy-disk", label: text("save") }
-      ]
+      buttons: MENU_BUTTONS
     };
   }
 }

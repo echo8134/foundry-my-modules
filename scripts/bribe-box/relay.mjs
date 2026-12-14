@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
+import { featureEnabled } from "../features.mjs";
 import { registerWorldRequest } from "../safety/relay.mjs";
 import {
   COIN_VALUE,
@@ -103,7 +104,7 @@ async function announceBribe(entry) {
 }
 
 function requestError(data, senderId) {
-  if (!setting("bribeBoxEnabled")) return "Disabled";
+  if (!featureEnabled("bribeBoxEnabled")) return "Disabled";
   const sender = game.users.get(senderId);
   if (!sender) return "Failed";
   if (data.action === "bribeSettle" && !sender.isGM) return "GMOnly";
@@ -169,7 +170,7 @@ function receive(data, senderId, showToast) {
     else job.reject(new Error(label(data.reason ?? "Failed")));
     return;
   }
-  if (!setting("bribeBoxEnabled") || senderId !== game.users.activeGM?.id) return;
+  if (!featureEnabled("bribeBoxEnabled") || senderId !== game.users.activeGM?.id) return;
   if (action === "bribeTab" && Number.isSafeInteger(data.coins) && data.coins >= 0) {
     ownCoins = data.coins;
     Hooks.callAll(changed);

@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
+import { featureEnabled } from "../features.mjs";
 
 const STABLE = "actionHudStable";
 const STABLE_FLAG = `flags.${MODULE_ID}.${STABLE}`;
@@ -16,15 +17,20 @@ export function showsDeathSaves(actor) {
 }
 
 export function trackStabilization() {
+  const tracking = () =>
+    featureEnabled("actionHudWorldEnabled") ||
+    featureEnabled("deathSavesEnabled") ||
+    featureEnabled("healerKitEnabled");
   // dnd5e resets both counters on the third success. Only the roll outcome distinguishes it from a fresh drop to 0 HP.
   Hooks.on("dnd5e.rollDeathSave", (_rolls, { outcome, updates }) => {
-    if (outcome === "stable") updates[STABLE_FLAG] = true;
+    if (outcome === "stable" && tracking()) updates[STABLE_FLAG] = true;
   });
   Hooks.on("preUpdateActor", (actor, changes) => {
     const attributes = changes.system?.attributes;
     if (!attributes) return;
     // Legendary Resistance can turn a failed save into the third success without rolling again.
     if (
+      tracking() &&
       attributes.death?.success === 0 &&
       actor.system.attributes.death?.success === 2 &&
       changes.system.resources?.legres?.spent > actor.system.resources?.legres?.spent

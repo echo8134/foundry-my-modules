@@ -139,7 +139,7 @@ const inventory = (gm, f) =>
   }, f);
 
 await run(async () => {
-  const gm = await joinGamemaster("en");
+  const gm = await joinGamemaster("en", ["harvestingEnabled"]);
   const f = await setup(gm);
   const player = await join(PLAYER_NAME, "", "de");
   const notices = [];

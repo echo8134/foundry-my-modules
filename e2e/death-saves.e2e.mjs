@@ -518,12 +518,12 @@ async function checkHiddenSaves(clients, actorId, { skull, badge, scene }) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster("de");
+  const gm = await joinGamemaster("de", ["deathSavesEnabled", "actionHudWorldEnabled"]);
   const setting = await gm.evaluate(
     (m, key) => {
       const registration = game.settings.settings.get(`${m}.${key}`);
       return {
-        worldOption: registration?.scope === "world" && registration.config && registration.type === String,
+        worldOption: registration?.scope === "world" && !registration.config && registration.type === String,
         default: registration?.default,
         recipient: game.settings.get(m, key)
       };
@@ -587,14 +587,18 @@ await run(async () => {
         await game.settings.sheet.render({ force: true });
       });
       await gm.locator(`#settings-config button[data-tab="${MODULE_ID}"]`).click();
-      const select = `#settings-config select[name="${MODULE_ID}.${SETTING}"]`;
+      await gm.locator(`#settings-config [data-key="${MODULE_ID}.deathSaves"]`).click();
+      const select = `#my-deathSaves-config select[name="${SETTING}"]`;
+      await gm.waitForSelector(select, { visible: true });
       const choices = await gm.$eval(select, (el) => Object.fromEntries([...el.options].map((o) => [o.value, o.text])));
       assert(
-        choices.off === "Off" && choices.hidden === "Hidden" && choices[recipient] && !(observerId in choices),
-        "expected English Off, Hidden and named GM choices on the German client"
+        choices.off === "Aus" && choices.hidden === "Verdeckt" && choices[recipient] && !(observerId in choices),
+        "expected localized Off, Hidden and named GM choices on the German client"
       );
       await gm.select(select, recipient);
-      await gm.locator('#settings-config button[type="submit"]').click();
+      await gm.locator('#my-deathSaves-config button[type="submit"]').click();
+      await gm.waitForSelector("#my-deathSaves-config", { hidden: true });
+      await gm.evaluate(() => game.settings.sheet.close());
       await waitFor(player, (m, key, id) => game.settings.get(m, key) === id, MODULE_ID, SETTING, recipient);
       await waitFor(
         gm,

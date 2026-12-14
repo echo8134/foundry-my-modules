@@ -136,7 +136,7 @@ async function checkCursors(gm, peerName) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["cursorsEnabled"]);
   const peerName = `Cursor peer ${Date.now()}`;
   const peerId = await gm.evaluate(
     async (name) => (await User.create({ name, role: CONST.USER_ROLES.PLAYER })).id,

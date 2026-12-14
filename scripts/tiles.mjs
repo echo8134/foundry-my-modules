@@ -11,7 +11,7 @@ async function restartSound(tile, src) {
 
 function visibleQuest(uuid) {
   const id = typeof uuid === "string" && uuid.match(/^JournalEntry\.([^.]+)$/)?.[1];
-  return id ? questView(game.journal.get(id)) : null;
+  return id && game.modules.get(MODULE_ID).api.quests ? questView(game.journal.get(id)) : null;
 }
 
 function activateTile(tile) {

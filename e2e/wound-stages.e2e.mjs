@@ -134,7 +134,7 @@ const expectSheetHp = (page, id, visible) =>
   );
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["actionHudWorldEnabled"]);
   const player = await join(PLAYER_NAME, "", "de");
   const previous = await gm.evaluate(
     (settings) =>

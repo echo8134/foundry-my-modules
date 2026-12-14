@@ -1,10 +1,10 @@
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, SAFETY_TOOLS } from "../constants.mjs";
+import { featureEnabled, registerFeature } from "../features.mjs";
 
 const channel = `module.${MODULE_ID}`;
 const boundaries = "safetyBoundaries";
 export const SIGNALS = { fastForward: "fa-forward", rewind: "fa-backward" };
-export const SAFETY_TOOLS = ["signals", "xCard", "linesVeils", "openDoor"];
-export const enabled = (tool) => game.settings.get(MODULE_ID, tool);
+export const enabled = (tool) => featureEnabled("safetyEnabled") && game.settings.get(MODULE_ID, tool);
 const label = (key) => game.i18n.localize(`MY_MODULES.Safety.${key}`);
 export const sessionNotes = [];
 
@@ -280,11 +280,12 @@ export function setupRelay(onToolsChanged, onBoundariesChanged) {
   Hooks.once("init", () => {
     const chatHook = game.system.id === "dnd5e" ? "dnd5e.renderChatMessage" : "renderChatMessageHTML";
     Hooks.on(chatHook, renderSafetyMessage);
+    registerFeature("safety", { onChange: onToolsChanged });
     for (const tool of SAFETY_TOOLS) {
       game.settings.register(MODULE_ID, tool, {
         name: `MY_MODULES.Safety.${tool}.Setting`,
         scope: "world",
-        config: true,
+        config: false,
         type: Boolean,
         default: true,
         onChange: onToolsChanged
@@ -293,7 +294,7 @@ export function setupRelay(onToolsChanged, onBoundariesChanged) {
     game.settings.register(MODULE_ID, "safetySignalSound", {
       name: "MY_MODULES.Safety.safetySignalSound.Setting",
       scope: "client",
-      config: true,
+      config: false,
       type: Boolean,
       default: true
     });

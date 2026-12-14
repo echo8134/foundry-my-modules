@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled } from "./features.mjs";
 
 const TAB = `${MODULE_ID}.healerKitTab`;
 const USE = `${MODULE_ID}.useHealerKit`;
@@ -34,6 +35,7 @@ export function targetFailure(token) {
 }
 
 export function kitStableEffect(actor) {
+  if (!featureEnabled("healerKitEnabled")) return;
   return actor.effects.find((effect) => effect.getFlag(MODULE_ID, STABLE) && effect.statuses.has("stable"));
 }
 
@@ -137,7 +139,7 @@ function prepareUse(activity) {
 
 export function setupHealerKit() {
   Hooks.once("init", () => {
-    if (game.system.id !== "dnd5e") return;
+    if (game.system.id !== "dnd5e" || !featureEnabled("healerKitEnabled")) return;
     const queue = new foundry.utils.Semaphore();
     CONFIG.queries[TAB] = () => game.socket.id;
     CONFIG.queries[USE] = (request, context) => {

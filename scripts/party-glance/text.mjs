@@ -1,5 +1,3 @@
-import english from "../../lang/en.json" with { type: "json" };
-
-export function text(key, data = {}) {
-  return english[`MY_MODULES.PartyGlance.${key}`].replace(/\{(\w+)\}/g, (_, name) => data[name] ?? "");
+export function text(key, data) {
+  return game.i18n.localize(`MY_MODULES.PartyGlance.${key}`, data);
 }

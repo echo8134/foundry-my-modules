@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled } from "./features.mjs";
 
 export const HIDDEN = "hidden";
 const OPEN = "hiddenDeathRolls";
@@ -9,7 +10,10 @@ const strings = "MY_MODULES.DeathSaves";
 const hiddenRolls = new WeakSet();
 
 export function hidesDeathResults(actor) {
-  return game.settings.get(MODULE_ID, "privateDeathSaves") === HIDDEN || !!actor?.getFlag(MODULE_ID, OPEN);
+  return (
+    (featureEnabled("deathSavesEnabled") && game.settings.get(MODULE_ID, "privateDeathSaves") === HIDDEN) ||
+    !!actor?.getFlag(MODULE_ID, OPEN)
+  );
 }
 
 export function configureHiddenRolls(rolls) {

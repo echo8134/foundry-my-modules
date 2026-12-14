@@ -1,5 +1,5 @@
-import { MODULE_ID } from "../constants.mjs";
-import { enabled, request, SAFETY_TOOLS, SIGNALS, sessionNotes, setupRelay } from "./relay.mjs";
+import { MODULE_ID, SAFETY_TOOLS } from "../constants.mjs";
+import { enabled, request, SIGNALS, sessionNotes, setupRelay } from "./relay.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -92,18 +92,20 @@ function refreshTools() {
 export function setupSafetyTools() {
   setupRelay(refreshTools, refreshWindow);
   Hooks.on(`${MODULE_ID}.safetyNotesChanged`, refreshWindow);
-  Hooks.on("getSceneControlButtons", (controls) => {
-    if (!SAFETY_TOOLS.some(enabled)) return;
-    const title = "MY_MODULES.Safety.Title";
-    const icon = "fa-solid fa-cards-blank";
-    controls.safety = {
-      name: "safety",
-      title,
-      icon,
-      order: (controls.quests?.order ?? controls.notes?.order ?? 0) + 0.25,
-      tools: { safety: { name: "safety", title, icon, order: 0, button: true, onChange: open } }
-    };
-  });
+  Hooks.once("init", () =>
+    Hooks.on("getSceneControlButtons", (controls) => {
+      if (!SAFETY_TOOLS.some(enabled)) return;
+      const title = "MY_MODULES.Safety.Title";
+      const icon = "fa-solid fa-cards-blank";
+      controls.safety = {
+        name: "safety",
+        title,
+        icon,
+        order: (controls.quests?.order ?? controls.notes?.order ?? 0) + 0.25,
+        tools: { safety: { name: "safety", title, icon, order: 0, button: true, onChange: open } }
+      };
+    })
+  );
   Hooks.on("renderSceneControls", (_app, element) => {
     const button = element.querySelector('button[data-control="safety"][data-action="control"]');
     if (!button) return;

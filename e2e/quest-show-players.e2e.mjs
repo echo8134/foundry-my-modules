@@ -63,7 +63,7 @@ async function createQuest(gm) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["questLogEnabled"]);
   const player = await join(PLAYER_NAME);
   const guest = await gm.evaluate(async () => {
     const user = await User.create({

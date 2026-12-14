@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
+import { featureEnabled } from "../features.mjs";
 import { gatherDC, isHerbalismKit } from "../herbalism/rules.mjs";
 import { choosePlantAction, confirmPlantRoll } from "../herbalism/views.mjs";
 import {
@@ -353,7 +354,7 @@ export const herbalism = {
 
 export function setupHarvesting() {
   Hooks.once("init", () => {
-    if (game.system.id !== "dnd5e") return;
+    if (game.system.id !== "dnd5e" || !featureEnabled("harvestingEnabled")) return;
     setupCorpseHUD();
     CONFIG.DND5E.tools.harvest = { id: "", ability: "dex", label: key("kit") };
     CONFIG.DND5E.toolProficiencies.harvest = key("kit");

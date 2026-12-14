@@ -2,6 +2,7 @@ import german from "../lang/de.json" with { type: "json" };
 import english from "../lang/en.json" with { type: "json" };
 import { showsDeathSaves } from "./action-hud/death-saves.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled, registerFeature } from "./features.mjs";
 import { kitStableEffect } from "./healer-kit.mjs";
 import { configureHiddenRolls, HIDDEN, hidesDeathResults, setupHiddenDeathSaves } from "./hidden-death-saves.mjs";
 
@@ -13,7 +14,7 @@ const FLAG = `flags.${MODULE_ID}.${SETTING}`;
 const STRINGS = "MY_MODULES.DeathSaves";
 let creatingJournal = false;
 
-const selectedRecipientId = () => game.settings.get(MODULE_ID, SETTING);
+const selectedRecipientId = () => (featureEnabled("deathSavesEnabled") ? game.settings.get(MODULE_ID, SETTING) : OFF);
 
 function isFullGM(user) {
   return user?.role === CONST.USER_ROLES.GAMEMASTER;
@@ -58,7 +59,7 @@ function recipientChoices() {
   const choices = { [OFF]: `${STRINGS}.Off`, [HIDDEN]: `${STRINGS}.Hidden` };
   for (const user of game.users.filter(isFullGM)) choices[user.id] = user.name;
 
-  const selected = selectedRecipientId();
+  const selected = game.settings.get(MODULE_ID, SETTING);
   if (selected !== OFF && !Object.hasOwn(choices, selected)) {
     // Keep a stale selection from silently turning into Off when the settings form is saved.
     choices[selected] = { label: `${STRINGS}.UnavailableGM`, disabled: true };
@@ -210,18 +211,20 @@ export function setupDeathSaves() {
     Hooks.on("preUpdateJournalEntryPage", (page, changes) => {
       if (page.id === PAGE_ID && isRulesJournal(page.parent)) preserveRuleEdits(page, changes);
     });
+    const onChange = () => {
+      refreshDeathTrays();
+      return ensureJournal();
+    };
+    registerFeature("deathSaves", { onChange });
     game.settings.register(MODULE_ID, SETTING, {
       name: `${STRINGS}.Name`,
       hint: `${STRINGS}.Hint`,
       scope: "world",
-      config: true,
+      config: false,
       type: String,
       default: OFF,
       choices: recipientChoices,
-      onChange: () => {
-        refreshDeathTrays();
-        return ensureJournal();
-      }
+      onChange
     });
     Hooks.on("renderCharacterActorSheet", updateDeathTray);
     Hooks.on("renderNPCActorSheet", updateDeathTray);

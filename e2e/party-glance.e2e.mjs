@@ -152,7 +152,7 @@ async function openDialog(gm) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["actionHudWorldEnabled"]);
   await ensureStylesheet(gm);
   const player = await join(PLAYER_NAME, "", "en");
   const keys = [SETTING, "partyGlanceEnabled"];
@@ -529,10 +529,10 @@ await run(async () => {
       await toggle("partyGlanceEnabled");
       await waitForCount(gm, BADGES, 4);
       assert((await gm.$eval(badge(4), (el) => el.dataset.tooltipText)) === "INT 18", "custom ring layout lost");
-      await toggle("actionHudEnabled");
+      await toggle("actionHudWorldEnabled");
       await gm.waitForSelector(hud, { hidden: true });
       assert((await count(gm, BADGES)) === 4, "turning the HUD off hid the ring");
-      await toggle("actionHudEnabled");
+      await toggle("actionHudWorldEnabled");
       await gm.waitForSelector(`body > ${hud}`, { visible: true });
       await openSettings();
       await gm.locator(`${tab} button[data-key="${MODULE_ID}.actionHudCategories"]`).click();

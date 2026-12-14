@@ -73,7 +73,7 @@ const createTokens = (gm, sceneId, actorId, count, extra = {}) =>
 const unique = (names) => new Set(names).size === names.length;
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["namesEnabled"]);
   await gm.evaluate((m) => game.settings.set(m, "tokenNameFormat", "{name}"), MODULE_ID);
   const ids = await buildWorld(gm);
   await waitFor(gm, (id) => canvas.ready && !canvas.loading && canvas.scene?.id === id, ids.sceneId);

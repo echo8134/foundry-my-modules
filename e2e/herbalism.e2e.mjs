@@ -4,7 +4,7 @@ const roll = ".herbalism-roll [data-action=roll]";
 const review = ".herbalism-review";
 
 await run(async () => {
-  const gm = await joinGamemaster("en");
+  const gm = await joinGamemaster("en", ["harvestingEnabled"]);
   const f = await gm.evaluate(
     async (m, playerName) => {
       const player = game.users.getName(playerName);

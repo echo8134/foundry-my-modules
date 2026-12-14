@@ -216,7 +216,7 @@ export function setupDrunkennessWorkflow() {
         name: `${I18N}.${name}`,
         hint: `${I18N}.${name}Hint`,
         scope: "world",
-        config: true,
+        config: key === FLAG,
         type: Boolean,
         default: false,
         onChange: (_value, options) => {

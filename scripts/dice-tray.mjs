@@ -203,6 +203,7 @@ function createTray(view, chatInput) {
 }
 
 export function setupDiceTray() {
+  document.body.classList.add("my-dice-tray-enabled");
   Hooks.on("createProseMirrorEditor", (_id, plugins) => {
     const chatInput = plugins.chatInput?.spec.instance;
     if (chatInput) plugins.myDiceTray = new foundry.prosemirror.Plugin({ view: (view) => createTray(view, chatInput) });

@@ -300,13 +300,11 @@ export function setupVariants(onChange) {
 
   setupTokenVisibility();
   setupVariantTokenControls();
-  Hooks.once("init", () => {
-    routeSelectionWrites();
-    CONFIG.queries[SWITCH_QUERY] = ({ sceneId, ...request }, { user }) => {
-      if (!user.isGM || !isActiveGM()) throw new Error(`${MODULE_ID} | unauthorized variant switch`);
-      return enqueue(game.scenes.get(sceneId, { strict: true }), reconcile, request);
-    };
-  });
+  routeSelectionWrites();
+  CONFIG.queries[SWITCH_QUERY] = ({ sceneId, ...request }, { user }) => {
+    if (!user.isGM || !isActiveGM()) throw new Error(`${MODULE_ID} | unauthorized variant switch`);
+    return enqueue(game.scenes.get(sceneId, { strict: true }), reconcile, request);
+  };
   Hooks.on("preCreateScene", (scene) => {
     if (scene.getFlag(MODULE_ID, "defaultName") == null) {
       const { compendiumSource, duplicateSource, exportSource } = scene._stats;

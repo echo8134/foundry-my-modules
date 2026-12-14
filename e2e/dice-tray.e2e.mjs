@@ -48,7 +48,7 @@ async function checkBar(page, parent) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["diceTrayEnabled"]);
   const player = await join(PLAYER_NAME);
   const created = [];
   await player.evaluate(async () => {

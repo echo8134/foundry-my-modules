@@ -9,6 +9,8 @@ import { setupDiceTray } from "./dice-tray.mjs";
 import { setupDrunkennessEffects } from "./drunkenness/effects.mjs";
 import { setupDrunkennessViews } from "./drunkenness/views.mjs";
 import { setupDrunkennessWorkflow } from "./drunkenness/workflow.mjs";
+import { registerOptionMenus } from "./feature-menu.mjs";
+import { featureEnabled, setupFeatures } from "./features.mjs";
 import { setupFriendlyHoverNames } from "./friendly-hover-names.mjs";
 import { harvesting, herbalism, setupHarvesting } from "./harvesting/workflow.mjs";
 import { setupHealerKit } from "./healer-kit.mjs";
@@ -26,13 +28,12 @@ import { setupTiles } from "./tiles.mjs";
 import { getVariants, setVariant } from "./variants.mjs";
 import { setupWoundStages } from "./wounds/settings.mjs";
 
+setupFeatures();
 setupActionHud();
 setupBribeBox();
-setupCalendarTiles();
 setupCursors();
 setupDeathSaveDisplays();
 setupDeathSaves();
-setupDiceTray();
 setupDrunkennessEffects();
 setupDrunkennessViews();
 setupDrunkennessWorkflow();
@@ -49,18 +50,30 @@ setupQuestTracker();
 setupSafetyTools();
 setupSoundboard();
 setupTableTools();
-setupTiles();
 setupWoundStages();
 
 Hooks.once("init", () => {
+  registerOptionMenus();
+  if (featureEnabled("diceTrayEnabled")) setupDiceTray();
+  if (featureEnabled("tilesEnabled")) {
+    setupTiles();
+    setupCalendarTiles();
+  }
+
+  const api = {};
+  if (featureEnabled("levelsEnabled")) Object.assign(api, { getVariants, setVariant });
+  if (featureEnabled("namesEnabled")) api.rollName = rollName;
+  if (featureEnabled("questLogEnabled")) api.quests = quests;
+  if (game.system.id === "dnd5e" && featureEnabled("harvestingEnabled")) Object.assign(api, { harvesting, herbalism });
+  game.modules.get(MODULE_ID).api = api;
+
   // Native directories, sheets and links all read the prepared journal on the viewing client.
   const journal = CONFIG.JournalEntry.documentClass.prototype;
   const prepare = journal.prepareDerivedData;
   journal.prepareDerivedData = function (...args) {
     const result = prepare.apply(this, args);
-    localizeQuestJournal(this);
-    localizeRulesJournal(this);
+    if (api.quests) localizeQuestJournal(this);
+    if (game.system.id === "dnd5e" && featureEnabled("deathSavesEnabled")) localizeRulesJournal(this);
     return result;
   };
-  game.modules.get(MODULE_ID).api = { getVariants, setVariant, rollName, quests, harvesting, herbalism };
 });

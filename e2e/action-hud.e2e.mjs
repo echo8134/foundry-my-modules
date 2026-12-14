@@ -195,7 +195,7 @@ async function buildEncounter(gm) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["actionHudWorldEnabled", "hotbarEnabled"]);
   const player = await join(PLAYER_NAME, "", "en");
   const previousCategories = await player.evaluate((m, key) => game.settings.get(m, key), MODULE_ID, HIDDEN);
   await gm.evaluate(() => {
@@ -553,8 +553,8 @@ await run(async () => {
         await peer.waitForSelector(`${form} label[for="my-action-category-attacks"]`, { visible: true });
         assert(
           (await peer.$eval(`${form} label[for="my-action-category-attacks"]`, (el) => el.textContent.trim())) ===
-            "Attacks",
-          "English category setting"
+            "Angriffe",
+          "German category setting"
         );
         await peer.waitForSelector(`${form} [name="attacks"]`, { visible: true });
         const checks = await peer.$$eval(`${form} input[id^="my-action-category-"]`, (inputs) =>

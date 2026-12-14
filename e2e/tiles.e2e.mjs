@@ -77,7 +77,7 @@ async function configureTile(gm, values) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["tilesEnabled", "questLogEnabled"]);
   const player = await join(PLAYER_NAME);
   await player.evaluate(() => game.user.sheet.close({ animate: false }));
   let sceneId, questId, actorId;

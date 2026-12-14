@@ -1,6 +1,5 @@
-import english from "../../lang/en.json" with { type: "json" };
 import { MODULE_ID } from "../constants.mjs";
-import { registerFeatureMenu } from "../feature-menu.mjs";
+import { MENU_BUTTONS, registerFeatureMenu } from "../feature-menu.mjs";
 import { refreshWoundCanvas, setupWoundCanvas } from "./canvas.mjs";
 import {
   DEFAULT_STAGES,
@@ -53,11 +52,8 @@ class WoundConfig extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext() {
     return {
-      rows: woundStages().map((row, i) => ({ ...row, placeholder: english[defaultLabelKey(i)] })),
-      buttons: [
-        { type: "button", action: "reset", icon: "fa-solid fa-rotate-left", label: "Reset Defaults" },
-        { type: "submit", icon: "fa-solid fa-floppy-disk", label: "Save Changes" }
-      ]
+      rows: woundStages().map((row, i) => ({ ...row, placeholder: game.i18n.localize(defaultLabelKey(i)) })),
+      buttons: MENU_BUTTONS
     };
   }
 }
