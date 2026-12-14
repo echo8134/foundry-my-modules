@@ -427,6 +427,7 @@ await run(async () => {
       await status("poisoned", false);
     });
 
+    // Both tabs share a GM account, so dnd5e 6.1.0 would try to apply Bloodied twice when we set HP to 1.
     await gmDevice.close();
     await check("level six grants no rest benefits and waking adds one exhaustion", async () => {
       await setWorld(gm, "hangover", false);
