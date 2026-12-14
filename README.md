@@ -22,6 +22,8 @@ Use the **Configure** button below a switch to edit its options. Players see onl
 
 On the first start after an update from 0.10.25, the module checks for its saved world settings. If it finds any, it keeps existing choices and restores the former defaults for features you never configured. Imported content and personal preferences do not count. Even an older world starts with everything off if it has no saved world settings for this module. A world setting records that this check has run, so later updates keep your choices.
 
+If the GM saving the defaults reloads or disconnects, the next connected GM with permission to change world settings finishes the update automatically. **Configure Settings** shows the pending defaults while the update runs. You can save edits without changing the other switches.
+
 Turning off **Levels and map variants** or **Quest Log** also pauses automatic updates to their data. Scene and token edits made while Levels is off skip variant updates. Quest edits made while Quest Log is off skip journal updates, including ownership changes.
 
 ## Features
@@ -395,6 +397,8 @@ Run `node e2e/settings-lifecycle.e2e.mjs <stage>` against disposable dnd5e world
 1. In a new world, run `install`. Restart the server and run `restart`.
 2. In another new world with module 0.10.25, run `current` to save a mix of defaults and custom options. Install the new module, restart Foundry, and run `upgrade`. This checks the migration and changes several settings. Advance the test manifest version, restart Foundry, and run `later` to check those changes survived.
 3. Run `import`, `player-first` and `two-gms` in separate fresh worlds with the new module installed and inactive. These tests cover imported flags, a player's saved preference before the first GM loads the module, and a second GM joining during migration.
+4. Run `writer-left` and `writer-reload` in separate fresh worlds. Both check that a connected GM finishes an interrupted migration without reloading.
+5. In two more fresh worlds, run `pending-save` and `pending-render`. The first saves an edit in **Configure Settings** while another GM is still saving defaults. The second finishes migration while the form opens.
 
 ## Release
 

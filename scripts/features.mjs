@@ -53,22 +53,60 @@ function legacyFeatures() {
   return values;
 }
 
-async function migrate() {
-  if (game.settings.get(MODULE_ID, SCHEMA)) return;
+function skipUnchanged({ formData }) {
+  // Foundry submits every switch. Leave untouched defaults to the migration writer.
   for (const [key, value] of pending) {
+    const name = `${MODULE_ID}.${key}`;
+    if (formData.object?.[name] === value && !saved(key)) delete formData.object[name];
+  }
+}
+
+function showPendingSwitches() {
+  // The marker can arrive between Foundry reading the settings and rendering the form.
+  const keys = [...pending.keys()];
+  Hooks.on("renderSettingsConfig", function updateSwitches(app) {
+    for (const key of keys) {
+      const input = app.form.elements[`${MODULE_ID}.${key}`];
+      if (input) input.checked = featureEnabled(key);
+    }
+    if (pending.size) app.form.addEventListener("formdata", skipUnchanged);
+    else Hooks.off("renderSettingsConfig", updateSwitches);
+  });
+}
+
+async function migrate() {
+  const canWrite = () => game.socket.connected && !game.settings.get(MODULE_ID, SCHEMA);
+  for (const [key, value] of pending) {
+    if (!canWrite()) return;
     if (!saved(key)) await game.settings.set(MODULE_ID, key, value);
   }
-  await game.settings.set(MODULE_ID, SCHEMA, 1);
+  if (canWrite()) await game.settings.set(MODULE_ID, SCHEMA, 1);
 }
 
 export function setupFeatures() {
+  const earlier = new Set();
+  let ready = false;
+
+  function startMigration() {
+    if (!ready || earlier.size || game.settings.get(MODULE_ID, SCHEMA)) return;
+    if (navigator.locks) return navigator.locks.request(`${MODULE_ID}.${game.world.id}.${SCHEMA}`, migrate);
+    return migrate();
+  }
+
+  function userConnected(user, connected) {
+    if (!connected && earlier.delete(user.id)) return startMigration();
+  }
+
   Hooks.once("init", () => {
     game.settings.register(MODULE_ID, SCHEMA, {
       scope: "world",
       config: false,
       type: Number,
       default: 0,
-      onChange: () => pending.clear()
+      onChange: () => {
+        pending.clear();
+        Hooks.off("userConnected", userConnected);
+      }
     });
     if (!game.settings.get(MODULE_ID, SCHEMA) && usedBefore()) {
       for (const [key, value] of Object.entries(legacyFeatures())) {
@@ -80,14 +118,19 @@ export function setupFeatures() {
     if (game.system.id === "dnd5e") startup.push("harvesting", "healerKit");
     for (const id of startup) registerFeature(id, { requiresReload: true });
   });
-  Hooks.once("ready", () => {
-    if (game.settings.get(MODULE_ID, SCHEMA)) return;
-    // Foundry lists users in connection order. A later GM can become activeGM while the first one is still writing.
-    const writer = game.data.activeUsers
-      .map((id) => game.users.get(id))
-      .find((user) => user?.isGM && user.can("SETTINGS_MODIFY"));
-    if (writer !== game.user) return;
-    if (navigator.locks) return navigator.locks.request(`${MODULE_ID}.${game.world.id}.${SCHEMA}`, migrate);
-    return migrate();
+  Hooks.once("setup", () => {
+    const eligible = (user) => user?.isGM && user.can("SETTINGS_MODIFY");
+    if (game.settings.get(MODULE_ID, SCHEMA) || !eligible(game.user)) return;
+    // Foundry lists users in connection order. Returning GMs join behind us.
+    for (const id of game.data.activeUsers) {
+      if (id === game.userId) break;
+      if (eligible(game.users.get(id))) earlier.add(id);
+    }
+    if (earlier.size) Hooks.on("userConnected", userConnected);
+    if (pending.size) showPendingSwitches();
+    Hooks.once("ready", () => {
+      ready = true;
+      return startMigration();
+    });
   });
 }
