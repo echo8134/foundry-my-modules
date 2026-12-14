@@ -1,5 +1,6 @@
 import english from "../../lang/en.json" with { type: "json" };
 import { MODULE_ID } from "../constants.mjs";
+import { featureEnabled } from "../features.mjs";
 
 export const QUEST_STATUSES = ["active", "available", "completed", "failed", "hidden"];
 export const statusLabel = (status) => `MY_MODULES.Quests.Status.${status}`;
@@ -421,11 +422,15 @@ export function setupQuestData() {
       name: "MY_MODULES.Quests.Folder.Name",
       hint: "MY_MODULES.Quests.Folder.Hint",
       scope: "world",
-      config: true,
+      config: false,
       type: String,
       default: "Quests"
     });
+    if (featureEnabled("questLogEnabled")) watchQuestJournals();
   });
+}
+
+function watchQuestJournals() {
   Hooks.on("preCreateJournalEntry", preCreate);
   Hooks.on("preUpdateJournalEntry", preUpdate);
   Hooks.on("preUpdateJournalEntryPage", (page, changes) => {

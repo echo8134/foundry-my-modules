@@ -1,7 +1,9 @@
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled } from "./features.mjs";
 import { setupLevelViews } from "./level-views.mjs";
 import { getVariants, setupVariants, setVariant } from "./variants.mjs";
 
+const SHOW_LEVELS = "showLevels";
 const FULL_LIST = "fullLevelList";
 const VARIANT_STYLE = "variantStyle";
 const DROPDOWN = "levelDropdown";
@@ -70,7 +72,7 @@ function dropdownToggle(menu) {
 
 function decorate(_app, element) {
   const menu = element.querySelector("#scene-navigation-levels");
-  if (!menu) return;
+  if (!menu || !game.settings.get(MODULE_ID, SHOW_LEVELS)) return;
   menu.classList.toggle("my-full-level-list", game.settings.get(MODULE_ID, FULL_LIST));
   if (game.settings.get(MODULE_ID, DROPDOWN)) dropdownToggle(menu);
   if (!game.user.isGM) return;
@@ -86,11 +88,20 @@ function decorate(_app, element) {
 
 export function setupLevels() {
   Hooks.once("init", () => {
+    game.settings.register(MODULE_ID, SHOW_LEVELS, {
+      name: "MY_MODULES.Settings.ShowLevels",
+      hint: "MY_MODULES.Settings.ShowLevelsHint",
+      scope: "user",
+      config: false,
+      type: Boolean,
+      default: true,
+      onChange: rerender
+    });
     game.settings.register(MODULE_ID, FULL_LIST, {
       name: "MY_MODULES.Levels.FullList.Name",
       hint: "MY_MODULES.Levels.FullList.Hint",
       scope: "client",
-      config: true,
+      config: false,
       type: Boolean,
       default: false,
       onChange: rerender
@@ -99,7 +110,7 @@ export function setupLevels() {
       name: "MY_MODULES.Levels.Dropdown.Name",
       hint: "MY_MODULES.Levels.Dropdown.Hint",
       scope: "client",
-      config: true,
+      config: false,
       type: Boolean,
       default: false,
       onChange: rerender
@@ -115,15 +126,15 @@ export function setupLevels() {
       name: "MY_MODULES.Variants.Style.Name",
       hint: "MY_MODULES.Variants.Style.Hint",
       scope: "client",
-      config: true,
+      config: false,
       type: String,
       choices: { arrows: "MY_MODULES.Variants.Style.Arrows", tree: "MY_MODULES.Variants.Style.Tree" },
       default: "arrows",
       onChange: rerender
     });
+    if (!featureEnabled("levelsEnabled")) return;
+    Hooks.on("renderSceneNavigation", decorate);
+    setupVariants(rerender);
+    setupLevelViews();
   });
-
-  Hooks.on("renderSceneNavigation", decorate);
-  setupVariants(rerender);
-  setupLevelViews();
 }

@@ -1,13 +1,14 @@
-import english from "../../lang/en.json" with { type: "json" };
 import { MODULE_ID } from "../constants.mjs";
 import { deathSaveMarks } from "../death-save-displays.mjs";
 import { canViewDeathTray } from "../death-saves.mjs";
 import { registerFeatureMenu } from "../feature-menu.mjs";
+import { featureEnabled, registerFeature } from "../features.mjs";
 import { ALWAYS_SHOW_CHARACTER, DESIGN, DETACH_HOTBAR, HIDDEN_CATEGORIES, HudConfig, SHOW_EFFECTS } from "./config.mjs";
 import { showsDeathSaves, trackStabilization } from "./death-saves.mjs";
 import { effectEntries, endHudEffect } from "./effects.mjs";
 import { actionGroups } from "./groups.mjs";
 
+const WORLD = "actionHudWorldEnabled";
 const ENABLED = "actionHudEnabled";
 const POSITIONS = "actionHudPositions";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -22,7 +23,7 @@ function assignedCharacter() {
 }
 
 function resolveActor() {
-  if (!game.settings.get(MODULE_ID, ENABLED)) return null;
+  if (!featureEnabled(WORLD) || !game.settings.get(MODULE_ID, ENABLED)) return null;
   const actor = controlledToken()?.actor;
   if (actor?.isOwner) return actor;
   const character = assignedCharacter();
@@ -251,11 +252,12 @@ export function setupActionHud() {
       if (resolveActor()) hud.render({ force: true });
       else hud.close({ animate: false });
     }, 25);
+    registerFeature("actionHud", { key: WORLD, onChange: refresh });
     game.settings.register(MODULE_ID, ENABLED, {
       name: "MY_MODULES.ActionHud.enabled",
       hint: "MY_MODULES.ActionHud.hint",
       scope: "client",
-      config: true,
+      config: false,
       type: Boolean,
       default: true,
       onChange: refresh
@@ -311,8 +313,8 @@ export function setupActionHud() {
       default: ["conditions", "rests"],
       onChange: refresh
     });
-    registerFeatureMenu("actionHudCategories", ENABLED, {
-      name: english["MY_MODULES.ActionHud.title"],
+    registerFeatureMenu("actionHudCategories", WORLD, {
+      name: "MY_MODULES.ActionHud.title",
       label: "MY_MODULES.ActionHud.configure",
       icon: "fa-solid fa-list-check",
       type: HudConfig,
@@ -326,6 +328,7 @@ export function setupActionHud() {
       name: "MY_MODULES.ActionHud.toggle",
       editable: [{ key: "KeyH", modifiers: ["Alt"] }],
       onDown: () => {
+        if (!featureEnabled(WORLD)) return false;
         game.settings.set(MODULE_ID, ENABLED, !game.settings.get(MODULE_ID, ENABLED));
         return true;
       }

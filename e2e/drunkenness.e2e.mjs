@@ -35,7 +35,7 @@ async function advance(gm, seconds) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster("de");
+  const gm = await joinGamemaster("de", ["actionHudWorldEnabled"]);
   const player = await join(PLAYER_NAME, "", "en");
   await player.setViewport({ width: 1600, height: 1100 });
   const previous = await gm.evaluate(

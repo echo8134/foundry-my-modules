@@ -11,6 +11,7 @@ export function setupTableTools() {
   Hooks.once("init", () => {
     if (game.system.id === "dnd5e") {
       game.settings.register(MODULE_ID, SHOW_ALCOHOL, {
+        name: "MY_MODULES.Settings.ShowAlcoholHud",
         scope: "user",
         config: false,
         type: Boolean,
@@ -23,6 +24,7 @@ export function setupTableTools() {
     }
 
     Hooks.on("getSceneControlButtons", (controls) => {
+      if (!alcoholEnabled() && !bribeBoxEnabled()) return;
       const previous = controls.safety ?? controls.quests ?? controls.notes;
       controls[GROUP] = {
         name: GROUP,

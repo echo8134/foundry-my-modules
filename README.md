@@ -2,7 +2,7 @@
 
 Small Foundry VTT fixes for one table, in one module. Requires Foundry VTT 14.
 
-Players see Table Tools in their Foundry client language (English or German), including safety messages sent by someone using the other language. Module settings and GM-only tools use English.
+Players see Table Tools in their Foundry client language (English or German), including safety messages sent by someone using the other language. Module settings also follow your client language.
 
 ## Install
 
@@ -13,6 +13,18 @@ https://github.com/echo8134/foundry-my-modules/releases/latest/download/module.j
 ```
 
 Foundry offers each new release through the module's Update button.
+
+## Choose features for a world
+
+Each new world starts with every feature off. As GM, open **Configure Settings**, select **echo8134's table tools**, and turn on the features your group uses. Save your changes. If Foundry asks to reload, confirm to apply the change for everyone. Macros can call a feature’s API once the world loads with that feature enabled.
+
+Use the **Configure** button below a switch to edit its options. Players see only menus with personal options. For example, the GM enables the Action HUD for the world and each player chooses whether to show it. **Save Changes** applies the options. **Cancel** discards your edits. Turning a feature off preserves its options.
+
+On the first start after an update from 0.10.25, the module checks for its saved world settings. If it finds any, it keeps existing choices and restores the former defaults for features you never configured. Imported content and personal preferences do not count. Even an older world starts with everything off if it has no saved world settings for this module. A world setting records that this check has run, so later updates keep your choices.
+
+If the GM saving the defaults reloads or disconnects, the next connected GM with permission to change world settings finishes the update automatically. **Configure Settings** shows the pending defaults while the update runs. You can save edits without changing the other switches.
+
+Turning off **Levels and map variants** or **Quest Log** also pauses automatic updates to their data. Scene and token edits made while Levels is off skip variant updates. Quest edits made while Quest Log is off skip journal updates, including ownership changes.
 
 ## Features
 
@@ -104,7 +116,7 @@ Hover a player’s row in the player list at the bottom left to see its cursor t
 <details>
 <summary><h3>Every level in the level navigation</h3></summary>
 
-The client setting "Show every level" lists all levels of a scene under the scene name, instead of three rows and a scroll bar. The client setting "Levels as a dropdown" folds the list into one row that names the current level; a click on it folds the list out and in. Both are off by default.
+Open **Configure levels and map variants**. **Customize my level navigation** follows your player account across devices. Each browser remembers the individual display options. **Show every level** lists all levels under the scene name. **Levels as a dropdown** folds the list into one row that names the current level. Click the row to expand or collapse the list. Both options start off.
 
 A GM can save a camera center and zoom for each floor. Pan and zoom to the desired view, right-click the current level in scene navigation, and choose **Save view for this level**. For a single-level scene, right-click the scene name. When an alternate map variant is active, **Save view for this variant** gives it its own framing. Everyone viewing the floor sees its saved view on entry and can then pan and zoom freely.
 
@@ -141,7 +153,7 @@ A token of a villager, a guard or a hunter gets its own name when the GM puts it
 <details>
 <summary><h3>Show friendly NPC names on hover</h3></summary>
 
-As GM, turn on **Show friendly NPC names on hover** in the world settings. Everyone can then hover over a friendly token without a player owner to see its current name, including a name drawn from a RollTable. This applies to tokens already on a scene and to new arrivals. Changing the disposition, giving a player ownership, or turning off the setting immediately restores the token's own display mode.
+As GM, open **Configure token names** and turn on **Show friendly NPC names on hover**. Everyone can then hover over a friendly token without a player owner to see its current name, including a name drawn from a RollTable. This applies to tokens already on a scene and to new arrivals. Changing the disposition, giving a player ownership, or turning off the setting immediately restores the token's own display mode.
 
 To keep a particular token's display mode, open its configuration and check **Use configured name display**. Changing **Display Name** on that token also checks the box. Existing tokens whose display mode differs from their actor's prototype keep their choice. If an older token was deliberately set to the same mode as its prototype, check the box to keep that choice.
 
@@ -155,21 +167,21 @@ Open **Table Tools** in the scene controls and choose the money sack. Drag the 1
 - **Nobody** keeps the coin between you and the GM. **Anonymous** adds it to the shared anonymous row. **With my name** adds it to your public total. The box remembers your last choice.
 - Open **Ledger** in the title bar to see every named and anonymous coin ever recorded. **On the record** totals those coins. Your own tab shows what you still owe across all three kinds.
 - GMs see the same Bribe and Ledger views (a GM toss is only a preview) plus **DM Ledger** and **DM Log**, a private notification and a whispered chat card. The DM Ledger shows each player’s balance with anonymous and secret coins; the DM Log lists every bribe with its note. **Settled up** clears that player’s open balance. The public totals and the GM log keep the full history. The GM ledger lives in the world’s GM-only Bribe Box compendium.
-- Anonymous and named coins appear in public chat. GMs can turn off **Show the bribe announcement to everyone** in the ledger or module settings to silence the public pop-up. The **Bribe Box** world setting enables the feature.
+- Anonymous and named coins appear in public chat. GMs can turn off **Show the bribe announcement to everyone** in the ledger or under **Configure Bribe Box** to silence the public pop-up. The **Bribe Box** world setting enables the feature.
 
 </details>
 
 <details>
 <summary><h3>Safety tools</h3></summary>
 
-Open the card icon below **Quests**. The GM can enable each of the following tools independently in the world settings. All four start enabled.
+Open the card icon in the scene controls. Once the GM enables **Safety Tools**, all four tools are available by default. The GM can choose which ones to offer under **Configure Safety Tools**.
 
 - Choose **Pause** to show everyone the X-card and post its public chat message. To add a private note, expand **X-card**, enter up to 200 characters, then click **Pause**. Only the active GM receives the note. Each of their tabs keeps its ten latest notes until it reloads.
 - Choose **Fast-forward** to skip a passage or **Rewind** to revisit it. Everyone sees the signal, even with the safety window closed and a character sheet open.
 - Choose **I need a break** to post a break request to public chat under your own name.
 - Expand **Lines & veils** to read or add a boundary. Use a line for a topic to leave out, or a veil for something that can happen off screen. GMs can edit or remove entries.
 
-Table signals and X-cards play a short tone at your interface volume. Turn off **Safety alert sound** in your client settings to mute it.
+Table signals and X-cards play a short tone at your interface volume. Turn off **Safety alert sound** under **Configure Safety Tools** to mute it.
 
 Table signals, X-cards and list changes need an active GM. The signals, X-card, public X-card chat message and saved list omit the contributor’s name. Foundry 14 sends the contributor’s user ID to the relay GM at the socket level, where a GM with developer tools can inspect it. Other players receive only the GM’s public result. The relay handles each request once across the active GM’s open tabs.
 
@@ -198,7 +210,7 @@ Scripts can set the same fields on a Tile document with `flags.foundry-my-module
 
 Click **Quests** (the scroll icon below Notes on the left) to open the **Quest Log**. GMs and players can open it while keeping their current canvas tool selected. You can also use the button at the bottom of the Journal directory or press **Ctrl+Q**. Choose a status tab, then click a quest to read it. Each pinned note counts the objectives you can see, including child objectives.
 
-Under **Quest Log design** in the module settings, choose **Wood and parchment** (the default) or **Foundry menus**. The choice applies immediately to your quest log, open quest sheets and tracker. Each browser remembers its own choice. The menu design follows Foundry’s light or dark window theme.
+Open **Configure Quest Log**. Under **Quest Log design**, choose **Wood and parchment** (the default) or **Foundry menus**. The choice applies immediately to your quest log, open quest sheets and tracker. Each browser remembers its own choice. The menu design follows Foundry’s light or dark window theme.
 
 As GM, click **Create quest** to start a hidden quest in the journal folder named by the world setting **Quest journal folder** (default `Quests`). Set its status on the sheet or right-click its note on the board. The trash button asks for confirmation before deleting the journal.
 
@@ -247,9 +259,9 @@ Use the rightmost dice button to submit the draft with the tray's modifier. For 
 
 Create a playlist named **Soundboard** and add your sound effects. Open the Playlists sidebar and click a parchment button below the playlists. Everyone hears that sound once at its configured volume through their interface audio channel. Click the same button again to stop it for everyone.
 
-Use the world setting **Soundboard playlist name** to choose another playlist. Turn off **Show GM soundboard** to hide the panel.
+Open **Configure Soundboard** to choose another playlist. Turn off **Soundboard** to hide the panel.
 
-Press **Alt+B** or click the keyboard icon in the Token controls to hide or restore your macro hotbar. The **Hide macro hotbar** client setting remembers your choice for this GM in this browser. The docked action HUD moves into the space you free. Players keep their own hotbars.
+Once the GM enables **Hide macro hotbar**, each player can hide or restore their own bar under **Configure macro hotbar**. The GM can also press **Alt+B** or click the keyboard icon in the Token controls. Your browser remembers your choice. The docked Action HUD moves into the space you free.
 
 </details>
 
@@ -260,7 +272,7 @@ Select a token you own to see its combat actions above the macro slots. The GM c
 
 Open **Configure Action HUD** below the switch to choose the visible action categories, assigned character display, active effects, docking, and design.
 
-Players have **Always show my character’s action HUD** enabled by default. When the first selected token is yours, the HUD shows its actions. Otherwise, it shows your assigned character if you own it, even on a scene without that character’s token. Players can turn this off in their client settings.
+Players have **Always show my character’s action HUD** enabled by default. When the first selected token is yours, the HUD shows its actions. Otherwise, it shows your assigned character if you own it, even on a scene without that character’s token. Players can turn this off under **Configure Action HUD**.
 
 The tabs and macro slots share a frame by default. To move the HUD separately, turn on **Detach action HUD from hotbar** and drag the actor's name. Double-click the name to reset its position. Turning off the setting docks the tabs again. Updating the module preserves a saved layout choice.
 
@@ -288,7 +300,7 @@ As GM, select a player character's token to see small badges around it with its 
 As GM, use **Show Party Glance** in the module settings to turn the ring on or off for the world. Open **Configure Party Glance** below the switch to edit the layout. Turning the ring off preserves your layout.
 
 - **Slots on the ring** sets 1 to 8 badges. Each count has one fixed layout. Slot 1 sits on top and the rest follow clockwise. The preview shows the numbered slots, and clicking one jumps to its row.
-- **Ring distance** moves the preview badges closer to or farther from the token as you drag. The default of 100% uses the original spacing. Click **Save** to apply the distance on the map.
+- **Ring distance** moves the preview badges closer to or farther from the token as you drag. The default of 100% uses the original spacing. Click **Save Changes** to apply the distance on the map.
 - **Show the ring** picks when it appears: when you select a token, when you hover a token, or on every player token while a combat is running. Outside a started combat the last choice behaves like selecting.
 - **What each slot shows** has one dropdown per slot. Leave a slot empty to leave a gap. Choose **Passive skill** or **Saving throw** to pick the skill or ability in a second dropdown. **Custom value** reads any number, text or true/false value from the actor, for example `system.abilities.san.value`, and shows it under the short name you enter. Slots above the chosen count keep their choice for later.
 - **Player-owned characters** and **Friendly NPCs** choose which tokens get a ring. A friendly NPC is a token with the friendly disposition and no player owner.
@@ -328,7 +340,7 @@ The kit spends one charge, applies **Stable**, and clears the target's death sav
 <details>
 <summary><h3>Private death saves for D&D 5e</h3></summary>
 
-In the module’s world settings, **Private death saves** offers three choices. Enabling either house rule adds a **House rules** journal the whole table can read.
+Under **Configure death saves**, **Private death saves** offers three choices. Enabling either house rule adds a **House rules** journal the whole table can read.
 
 - **Off** uses the normal dnd5e roll settings.
 - **A GM’s name** shares a player’s result with that player and the selected GM. Other players see that someone rolled privately. On the character sheet, the assigned player and selected GM can see the counters. If nobody is assigned, the character’s player owners can see them.
@@ -377,6 +389,16 @@ api.rollName(actor); // a name from the actor's name tables, or null
 
 - `npm run check` lints with Biome.
 - `npm run e2e` runs the end-to-end tests against a running Foundry world, with a Gamemaster and a player browser. Set `FOUNDRY_URL`, `FOUNDRY_WORLD`, `FOUNDRY_USER` and `FOUNDRY_PASSWORD`. The tests write to the world, so point them at a world kept for tests.
+
+### Test the settings migration
+
+Run `node e2e/settings-lifecycle.e2e.mjs <stage>` against disposable dnd5e worlds. Give each test server its own copy of the system. Keep the same world data between stages of each test.
+
+1. In a new world, run `install`. Restart the server and run `restart`.
+2. In another new world with module 0.10.25, run `current` to save a mix of defaults and custom options. Install the new module, restart Foundry, and run `upgrade`. This checks the migration and changes several settings. Advance the test manifest version, restart Foundry, and run `later` to check those changes survived.
+3. Run `import`, `player-first` and `two-gms` in separate fresh worlds with the new module installed and inactive. These tests cover imported flags, a player's saved preference before the first GM loads the module, and a second GM joining during migration.
+4. Run `writer-left` and `writer-reload` in separate fresh worlds. Both check that a connected GM finishes an interrupted migration without reloading.
+5. In two more fresh worlds, run `pending-save` and `pending-render`. The first saves an edit in **Configure Settings** while another GM is still saving defaults. The second finishes migration while the form opens.
 
 ## Release
 

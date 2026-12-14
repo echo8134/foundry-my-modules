@@ -1,5 +1,6 @@
 import english from "../../lang/en.json" with { type: "json" };
 import { MODULE_ID } from "../constants.mjs";
+import { featureEnabled } from "../features.mjs";
 import {
   createQuest,
   deleteQuest,
@@ -145,15 +146,9 @@ function refreshOpenSheets(deletedEntry) {
 }
 
 export function setupQuestLog() {
-  Hooks.once("ready", () => {
-    game.socket.on(`module.${MODULE_ID}`, (message, senderId) => {
-      if (message?.action !== "showQuest" || game.user.isGM || !game.users.get(senderId)?.isGM) return;
-      const entry = game.journal.get(message.questId);
-      if (entry) showSheet(entry);
-    });
-  });
   Hooks.once("init", () => {
     registerQuestDesign();
+    if (!featureEnabled("questLogEnabled")) return;
     game.keybindings.register(MODULE_ID, "primaryQuest", {
       name: "MY_MODULES.Quests.OpenPrimary",
       editable: [{ key: "KeyQ", modifiers: ["Control", "Shift"] }],
@@ -170,6 +165,17 @@ export function setupQuestLog() {
         quests.open();
         return true;
       }
+    });
+    watchQuestLog();
+  });
+}
+
+function watchQuestLog() {
+  Hooks.once("ready", () => {
+    game.socket.on(`module.${MODULE_ID}`, (message, senderId) => {
+      if (message?.action !== "showQuest" || game.user.isGM || !game.users.get(senderId)?.isGM) return;
+      const entry = game.journal.get(message.questId);
+      if (entry) showSheet(entry);
     });
   });
   Hooks.on("renderJournalDirectory", addDirectoryButton);

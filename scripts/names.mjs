@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled } from "./features.mjs";
 
 const FORMAT = "tokenNameFormat";
 
@@ -99,11 +100,12 @@ export function setupNames() {
       name: "MY_MODULES.Names.Format.Name",
       hint: "MY_MODULES.Names.Format.Hint",
       scope: "world",
-      config: true,
+      config: false,
       type: String,
       default: "{name}"
     });
+    if (!featureEnabled("namesEnabled")) return;
+    Hooks.on("preCreateToken", onPreCreateToken);
+    Hooks.on("renderTokenHUD", addHudButton);
   });
-  Hooks.on("preCreateToken", onPreCreateToken);
-  Hooks.on("renderTokenHUD", addHudButton);
 }

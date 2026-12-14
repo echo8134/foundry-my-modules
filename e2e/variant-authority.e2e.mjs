@@ -91,7 +91,7 @@ async function observe(player, id) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster("en");
+  const gm = await joinGamemaster("en", ["levelsEnabled"]);
   const otherName = `Variant GM ${Date.now()}`;
   const otherId = await gm.evaluate(
     async (name) => (await User.create({ name, role: CONST.USER_ROLES.GAMEMASTER })).id,

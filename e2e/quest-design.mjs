@@ -4,7 +4,7 @@ export async function checkQuestDesign(gm, player, row, sheet) {
   const log = "#my-quest-log";
   const tracker = "#my-quest-tracker";
   const board = `${log} .window-content`;
-  const select = `#settings-config select[name="${MODULE_ID}.questLogDesign"]`;
+  const select = '#my-questLog-config select[name="questLogDesign"]';
   const surfaces = [
     [board, "board.webp"],
     [`${row} .quest-link`, "note.webp"],
@@ -38,10 +38,13 @@ export async function checkQuestDesign(gm, player, row, sheet) {
   await gm.evaluate((id) => game.settings.set(id, "questLogDesign", "wood"), MODULE_ID);
   await player.evaluate(() => game.settings.sheet.render({ force: true }));
   await player.locator(`#settings-config nav [data-tab="${MODULE_ID}"]`).click();
+  await player.locator(`#settings-config [data-key="${MODULE_ID}.questLog"]`).click();
   await player.waitForSelector(select, { visible: true });
   assert((await player.$eval(select, (field) => field.value)) === "wood", "expected the wood default");
   await player.select(select, "menu");
-  await player.locator("#settings-config button[type=submit]").click();
+  await player.locator("#my-questLog-config button[type=submit]").click();
+  await player.waitForSelector("#my-questLog-config", { hidden: true });
+  await player.evaluate(() => game.settings.sheet.close());
   await player.waitForSelector("#settings-config", { hidden: true });
   await checkTextures(false);
   assert(await player.$eval(row, (el) => getComputedStyle(el).transform === "none"), "tilted menu card");

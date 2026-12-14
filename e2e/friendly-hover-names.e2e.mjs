@@ -31,7 +31,7 @@ const expectNameplate = (page, id, visible) =>
   );
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["namesEnabled"]);
   const original = await gm.evaluate(
     (m, key) => ({
       enabled: game.settings.get(m, key),

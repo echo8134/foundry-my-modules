@@ -83,7 +83,7 @@ function useKit(player, f, targets) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster("en");
+  const gm = await joinGamemaster("en", ["healerKitEnabled", "actionHudWorldEnabled", "deathSavesEnabled"]);
   const player = await join(PLAYER_NAME, "", "de");
   const f = await createParty(gm);
   const old = await gm.evaluate(

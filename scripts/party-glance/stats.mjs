@@ -15,7 +15,10 @@ export const GROUPS = ["defense", "passives", "combat", "conditions", "senses"];
 const label = (id) => text(`stat.${id}`);
 const attributes = (actor) => actor.system.attributes;
 const signed = (value) => (value >= 0 ? `+${value}` : String(value));
-const ordinal = (n) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
+const ordinal = (n) =>
+  game.i18n.lang === "de"
+    ? `${n}.`
+    : `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
 const unit = (units, table) => table?.[units]?.abbreviation ?? units ?? "ft";
 
 function absent(name, reason = text("tip.none")) {
@@ -175,7 +178,6 @@ const skills = () => Object.fromEntries(Object.entries(CONFIG.DND5E.skills).map(
 export const STATS = {
   ac: {
     group: "defense",
-    label: label("ac"),
     abbr: fixed("AC"),
     icon: "fa-shield-halved",
     kinds: ["number"],
@@ -183,16 +185,14 @@ export const STATS = {
   },
   hp: {
     group: "defense",
-    label: label("hp"),
     abbr: fixed("HP"),
     icon: "fa-heart",
     kinds: ["bar"],
     read: hitPoints
   },
-  hd: { group: "defense", label: label("hd"), abbr: fixed("HD"), icon: "fa-dice-d20", kinds: ["bar"], read: hitDice },
+  hd: { group: "defense", abbr: fixed("HD"), icon: "fa-dice-d20", kinds: ["bar"], read: hitDice },
   pp: {
     group: "passives",
-    label: label("pp"),
     abbr: fixed("PP"),
     icon: "fa-eye",
     kinds: ["number"],
@@ -200,7 +200,6 @@ export const STATS = {
   },
   ins: {
     group: "passives",
-    label: label("ins"),
     abbr: fixed("INS"),
     icon: "fa-lightbulb",
     kinds: ["number"],
@@ -208,7 +207,6 @@ export const STATS = {
   },
   inv: {
     group: "passives",
-    label: label("inv"),
     abbr: fixed("INV"),
     icon: "fa-magnifying-glass",
     kinds: ["number"],
@@ -216,7 +214,6 @@ export const STATS = {
   },
   passive: {
     group: "passives",
-    label: label("passive"),
     abbr: (slot) => `P·${(slot.sub || PASSIVE_FALLBACK).toUpperCase()}`,
     icon: "fa-binoculars",
     kinds: ["number"],
@@ -226,7 +223,6 @@ export const STATS = {
   },
   dc: {
     group: "combat",
-    label: label("dc"),
     abbr: fixed("DC"),
     icon: "fa-star",
     kinds: ["number"],
@@ -234,7 +230,6 @@ export const STATS = {
   },
   atk: {
     group: "combat",
-    label: label("atk"),
     abbr: fixed("ATK"),
     icon: "fa-crosshairs",
     kinds: ["number"],
@@ -242,7 +237,6 @@ export const STATS = {
   },
   slot: {
     group: "combat",
-    label: label("slot"),
     abbr: fixed("SLOT"),
     icon: "fa-fire",
     kinds: ["number"],
@@ -250,7 +244,6 @@ export const STATS = {
   },
   conc: {
     group: "combat",
-    label: label("conc"),
     abbr: fixed("CONC"),
     icon: "fa-bullseye",
     kinds: ["marker"],
@@ -258,7 +251,6 @@ export const STATS = {
   },
   save: {
     group: "combat",
-    label: label("save"),
     abbr: (slot) => (slot.sub || SAVE_FALLBACK).toUpperCase(),
     icon: "fa-shield-check",
     kinds: ["number"],
@@ -268,7 +260,6 @@ export const STATS = {
   },
   init: {
     group: "combat",
-    label: label("init"),
     abbr: fixed("INI"),
     icon: "fa-bolt",
     kinds: ["number"],
@@ -276,7 +267,6 @@ export const STATS = {
   },
   insp: {
     group: "conditions",
-    label: label("insp"),
     abbr: fixed("INSP"),
     icon: "fa-sun",
     kinds: ["marker"],
@@ -287,16 +277,14 @@ export const STATS = {
   },
   exh: {
     group: "conditions",
-    label: label("exh"),
     abbr: fixed("EXH"),
     icon: "fa-hourglass-half",
     kinds: ["pips"],
     read: exhaustion
   },
-  dv: { group: "senses", label: label("dv"), abbr: fixed("DV"), icon: "fa-moon", kinds: ["number"], read: darkvision },
+  dv: { group: "senses", abbr: fixed("DV"), icon: "fa-moon", kinds: ["number"], read: darkvision },
   speed: {
     group: "senses",
-    label: label("speed"),
     abbr: fixed("FT"),
     icon: "fa-angles-right",
     kinds: ["number"],
@@ -304,7 +292,6 @@ export const STATS = {
   },
   custom: {
     group: null,
-    label: label("custom"),
     abbr: (slot) => slot.abbr || "?",
     icon: "fa-hashtag",
     kinds: ["number", "marker"],

@@ -130,7 +130,7 @@ async function expectShown(page, sceneId, expected) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["levelsEnabled"]);
   const { sceneId, ground, tower } = await buildScene(gm);
   await waitFor(gm, (id) => canvas.scene?.id === id, sceneId);
 

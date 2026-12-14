@@ -1,4 +1,4 @@
-import { MODULE_ID } from "../constants.mjs";
+import { featureEnabled } from "../features.mjs";
 import { ringRadius, slotOffsets } from "./layout.mjs";
 import { ENABLED, glanceSettings } from "./settings.mjs";
 import { readBadge } from "./stats.mjs";
@@ -176,7 +176,7 @@ function clearRings() {
 
 function sync() {
   if (!game.user.isGM || !canvas?.ready) return;
-  if (!game.settings.get(MODULE_ID, ENABLED)) return clearRings();
+  if (!featureEnabled(ENABLED)) return clearRings();
   const settings = glanceSettings();
   const wanted = new Map(
     TARGETS[settings.trigger]()

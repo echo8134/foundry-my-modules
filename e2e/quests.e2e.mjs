@@ -381,7 +381,7 @@ async function addObjective(gm, sheet, questId, index, text) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["questLogEnabled"]);
   let player, questId, sheet, row, visibleId, hiddenId;
 
   try {

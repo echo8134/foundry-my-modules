@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled } from "./features.mjs";
 
 // The users whose cursor this user does not want to see. Stored per user, so it follows them to every device.
 const HIDDEN_SETTING = "hiddenCursors";
@@ -58,16 +59,17 @@ export function setupCursors() {
       onChange: refreshCursors
     });
 
+    if (!featureEnabled("cursorsEnabled")) return;
     const { Cursor } = foundry.canvas.containers;
     const refreshVisibility = Cursor.prototype.refreshVisibility;
     Cursor.prototype.refreshVisibility = function (user) {
       refreshVisibility.call(this, user);
       if (this.visible && !cursorShown(user)) this.visible = false;
     };
-  });
 
-  Hooks.on("renderPlayers", addToggles);
-  Hooks.on("updateUser", (_user, changes) => {
-    if (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) refreshCursors();
+    Hooks.on("renderPlayers", addToggles);
+    Hooks.on("updateUser", (_user, changes) => {
+      if (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) refreshCursors();
+    });
   });
 }

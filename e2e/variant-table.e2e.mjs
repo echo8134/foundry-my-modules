@@ -695,7 +695,7 @@ async function checkMovement(gm, player, { id, ground, tower }) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["levelsEnabled"]);
   const player = await join(PLAYER_NAME);
   await checkParentEdits(gm, player);
   await checkLegacyResets(gm, player);

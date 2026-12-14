@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
+import { featureEnabled, registerFeature } from "../features.mjs";
 import { coin, coinArt, definitions, sackArt } from "./art.mjs";
 import { bindDrag, clink } from "./coin.mjs";
 import { COIN_VALUE, readLedger, setting, summarize } from "./ledger.mjs";
@@ -13,14 +14,14 @@ const tabText = () => {
   return label(ownCoins === 1 ? "TabOne" : "Tab", priced({ coins: ownCoins }));
 };
 const motion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
-const announceName = "Show the bribe announcement to everyone";
+const announceName = "MY_MODULES.Settings.BribeAnnouncements";
 const visibilityNames = { secret: "Secret", anon: "Anon", named: "Named" };
 const visibilityChoices = { nobody: "secret", someone: "anon", named: "named" };
 const gmViews = { gmLedger: "DM Ledger", gmLog: "DM Log" };
 const views = () => ["bribe", "ledger", ...(game.user.isGM ? Object.keys(gmViews) : [])];
 const viewLabel = (view) => gmViews[view] ?? label(view === "bribe" ? "Bribe" : "Ledger");
 
-export const bribeBoxEnabled = () => setting("bribeBoxEnabled");
+export const bribeBoxEnabled = () => featureEnabled("bribeBoxEnabled");
 
 function selectedChoice(value) {
   if (Object.hasOwn(visibilityChoices, value)) return value;
@@ -64,7 +65,7 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
         ...context,
         rows,
         announce: setting("bribeAnnouncements"),
-        announceName,
+        announceName: game.i18n.localize(announceName),
         total: priced({
           coins: rows.reduce((sum, row) => sum + row.coins, 0),
           anon: rows.reduce((sum, row) => sum + row.anon, 0),
@@ -143,7 +144,7 @@ class BribeBox extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async toss(body) {
-    if (this.busy || !setting("bribeBoxEnabled")) return;
+    if (this.busy || !bribeBoxEnabled()) return;
     if (!game.user.isGM && (!game.users.activeGM || !game.socket.connected)) {
       body.querySelector(".bribe-coin").style.translate = "";
       body.querySelector(".bribe-status").textContent = this.status = label("NeedGM");
@@ -268,23 +269,17 @@ export async function toggleBribeBox() {
 export function setupBribeBox() {
   setupBribeRelay(showToast, coin);
   Hooks.once("init", () => {
-    game.settings.register(MODULE_ID, "bribeBoxEnabled", {
-      name: "Bribe Box",
-      hint: "Show the Bribe Box in Table Tools and enable coin tosses.",
-      scope: "world",
-      config: true,
-      type: Boolean,
-      default: true,
+    registerFeature("bribeBox", {
       onChange: () => {
-        if (!setting("bribeBoxEnabled")) box?.close();
+        if (!bribeBoxEnabled()) box?.close();
         Hooks.callAll(`${MODULE_ID}.bribeBoxToggled`);
       }
     });
     game.settings.register(MODULE_ID, "bribeAnnouncements", {
       name: announceName,
-      hint: "Show a pop-up for anonymous and named bribes. Their chat messages still appear.",
+      hint: "MY_MODULES.Settings.BribeAnnouncementsHint",
       scope: "world",
-      config: true,
+      config: false,
       type: Boolean,
       default: true,
       onChange: refresh

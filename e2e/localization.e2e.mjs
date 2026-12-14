@@ -1,7 +1,7 @@
 import { assert, check, join, joinGamemaster, MODULE_ID, PLAYER_NAME, run } from "./harness.mjs";
 
 await run(async () => {
-  const gm = await joinGamemaster("de");
+  const gm = await joinGamemaster("de", ["diceTrayEnabled"]);
   for (const [language, name, die, advantage, disadvantage] of [
     ["de", "Würfelleiste", "W20", "VT", "NT"],
     ["en", "Dice tray", "d20", "ADV", "DIS"]
@@ -35,63 +35,105 @@ await run(async () => {
     });
   }
 
-  await check("German Foundry displays English module settings, choices and HUD category labels", async () => {
-    assert((await gm.evaluate(() => game.i18n.lang)) === "de", "GM locale");
+  await check("German settings pair every switch with its description and optional Configure button", async () => {
+    await gm.bringToFront();
     await gm.evaluate(() => game.settings.sheet.render({ force: true }));
-    await gm.click(`#settings-config nav [data-tab="${MODULE_ID}"]`);
+    await gm.locator(`#settings-config nav [data-tab="${MODULE_ID}"]`).click();
     const tab = `#settings-config .tab[data-tab="${MODULE_ID}"]`;
-    await gm.waitForSelector(tab, { visible: true });
-    const text = await gm.$eval(tab, (el) => el.textContent);
-    for (const expected of [
-      "Show action HUD",
-      "Configure Action HUD",
-      "Configure Party Glance",
-      "Arrows (◀ Burning ▶)",
-      "Quest journal folder",
-      "Quest Log design",
-      "Wood and parchment",
-      "Foundry menus",
-      "Safety alert sound",
-      "Soundboard playlist name",
-      "Format of random token names",
-      "Choose the GM account that receives death saves rolled by players."
-    ]) {
-      assert(text.includes(expected), `Missing English setting: ${expected}`);
-    }
-    const order = await gm.$$eval(`${tab} .form-group`, (groups) =>
-      groups.slice(0, 4).map((row) => row.querySelector("input")?.name ?? row.querySelector("button")?.dataset.key)
+    const rows = await gm.$$eval(`${tab} .form-group`, (groups) =>
+      groups.map((row) => {
+        const field = row.querySelector("input");
+        if (field && field.type === "checkbox" && row.querySelector(".hint")?.textContent.trim()) return field.name;
+        const button = row.querySelector("button");
+        return button?.textContent.includes("konfigurieren") ? button.dataset.key : row.textContent;
+      })
     );
-    assert(
-      order.join("/") ===
-        ["actionHudEnabled", "actionHudCategories", "partyGlanceEnabled", "partyGlance"]
-          .map((id) => `${MODULE_ID}.${id}`)
-          .join("/"),
-      JSON.stringify(order)
-    );
-    const hudLabels = [
-      "Always show my character’s action HUD",
-      "Show active effects above the Action HUD",
-      "Detach action HUD from hotbar",
-      "Action HUD design",
-      "Visible action categories"
+    const expected = [
+      "actionHudWorldEnabled",
+      "actionHudCategories",
+      "partyGlanceEnabled",
+      "partyGlance",
+      "woundStagesEnabled",
+      "woundStages",
+      "bribeBoxEnabled",
+      "bribeBox",
+      "soundboardEnabled",
+      "soundboard",
+      "safetyEnabled",
+      "safety",
+      "drunkenness",
+      "drunkenness",
+      "deathSavesEnabled",
+      "deathSaves",
+      "namesEnabled",
+      "names",
+      "questLogEnabled",
+      "questLog",
+      "levelsEnabled",
+      "levels",
+      "hotbarEnabled",
+      "hotbar",
+      "diceTrayEnabled",
+      "cursorsEnabled",
+      "tilesEnabled",
+      "harvestingEnabled",
+      "healerKitEnabled"
     ];
-    for (const label of hudLabels) {
-      assert(!text.includes(label), `HUD option in the main settings: ${label}`);
+    assert(rows.join() === expected.map((key) => `${MODULE_ID}.${key}`).join(), JSON.stringify(rows));
+    assert(!(await gm.$eval(tab, (el) => el.textContent.includes("MY_MODULES."))), "untranslated setting");
+  });
+
+  await check("all German menus show their options and discard edits on Cancel", async () => {
+    const menus = {
+      actionHudCategories: [
+        "actionHudEnabled",
+        "actionHudAlwaysShowCharacter",
+        "actionHudShowEffects",
+        "actionHudDetachHotbar",
+        "actionHudDesign",
+        "attacks",
+        "rolls",
+        "deathSaves"
+      ],
+      partyGlance: ["count", "trigger", "distance", "slots.0.stat"],
+      woundStages: ["min0", "label0"],
+      bribeBox: ["bribeAnnouncements"],
+      soundboard: ["soundboardPlaylist"],
+      safety: ["signals", "xCard", "linesVeils", "openDoor", "safetySignalSound"],
+      drunkenness: ["hangover", "showAlcoholHud"],
+      deathSaves: ["showDeathSaveCounters", "privateDeathSaves"],
+      names: ["tokenNameFormat", "friendlyHoverNames"],
+      questLog: ["questFolder", "questLogDesign"],
+      levels: ["showLevels", "fullLevelList", "levelDropdown", "variantStyle"],
+      hotbar: [`hideMacroHotbar-${await gm.evaluate(() => game.user.id)}`]
+    };
+    const form = 'form[id^="my-"]';
+    for (const [key, options] of Object.entries(menus)) {
+      await gm.$eval(`#settings-config [data-key="${MODULE_ID}.${key}"]`, (button) => button.click());
+      await gm.waitForSelector(`${form} footer`, { visible: true });
+      const { fields, text } = await gm.$eval(form, (el) => ({
+        fields: [...el.elements].map((input) => input.name),
+        text: el.textContent
+      }));
+      for (const field of options) assert(fields.includes(field), `${key} missing ${field}`);
+      for (const label of ["Änderungen speichern", "Zurücksetzen", "Abbrechen"])
+        assert(text.includes(label), `${key} missing ${label}`);
+      assert(!text.includes("MY_MODULES."), `untranslated option in ${key}`);
+      if (key === "actionHudCategories") {
+        for (const label of ["Angriffe", "Sichtbare Aktionskategorien", "Holz und Pergament", "Foundry-Menüs"])
+          assert(text.includes(label), label);
+      }
+      const setting = key === "partyGlance" || key === "woundStages" ? key : options[0];
+      const read = () => gm.evaluate((id, k) => JSON.stringify(game.settings.get(id, k)), MODULE_ID, setting);
+      const before = await read();
+      await gm.$eval(form, (el) => {
+        const field = el.querySelector('input[type="checkbox"],input[type="text"]');
+        if (field.type === "checkbox") field.click();
+        else field.value = "Discard";
+      });
+      await gm.$eval(`${form} footer [data-action=close]`, (button) => button.click());
+      await gm.waitForSelector(form, { hidden: true });
+      assert((await read()) === before, `cancel saved a change in ${key}`);
     }
-    await gm.click(`${tab} [data-key="${MODULE_ID}.actionHudCategories"]`);
-    const menu = "#my-action-hud-config";
-    await gm.waitForSelector(menu, { visible: true });
-    const hudText = await gm.$eval(menu, (el) => el.textContent);
-    for (const label of [...hudLabels, "Wood and parchment", "Foundry menus"]) {
-      assert(hudText.includes(label), `Missing English HUD option: ${label}`);
-    }
-    const labels = await gm.$$eval(`${menu} label[for^="my-action-category-"]`, (items) =>
-      items.map((el) => el.textContent.trim())
-    );
-    assert(
-      labels.join("/") === "Attacks/Spells/Features/Items/Checks/Saves/Conditions/Rests/Death Saves",
-      labels.join("/")
-    );
-    assert((await gm.$eval(`${menu} [type=submit]`, (el) => el.textContent.trim())) === "Save Changes", "save button");
   });
 });

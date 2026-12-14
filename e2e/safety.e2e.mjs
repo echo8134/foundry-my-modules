@@ -24,7 +24,7 @@ async function add(page, kind, text) {
 }
 
 await run(async () => {
-  const gm = await joinGamemaster();
+  const gm = await joinGamemaster("en", ["safetyEnabled", "questLogEnabled"]);
   const original = await gm.evaluate(
     (id, keys) => Object.fromEntries([...keys, "safetyBoundaries"].map((key) => [key, game.settings.get(id, key)])),
     MODULE_ID,

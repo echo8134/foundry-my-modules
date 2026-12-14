@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.mjs";
+import { featureEnabled, registerFeature } from "./features.mjs";
 
 const channel = `module.${MODULE_ID}`;
 const active = new Map();
@@ -60,7 +61,7 @@ function receive(data, senderId) {
   }
   if (data.action === "soundboardStop") return stop(data.uuid);
   if (data.action !== "soundboardPlay" || !Number.isFinite(data.startedAt)) return;
-  if (game.settings.get(MODULE_ID, "soundboardEnabled")) return play(data);
+  if (featureEnabled("soundboardEnabled")) return play(data);
 }
 
 function toggle(track) {
@@ -85,7 +86,7 @@ function renderBoard(_app, element) {
   const scrollTop = previous?.scrollTop ?? 0;
   const focusedUuid = previous?.querySelector("button:focus")?.dataset.uuid;
   previous?.remove();
-  if (!game.user.isGM || !game.settings.get(MODULE_ID, "soundboardEnabled")) return;
+  if (!game.user.isGM || !featureEnabled("soundboardEnabled")) return;
   const footer = element.querySelector(".directory-footer");
   if (!footer) return;
   const name = game.settings.get(MODULE_ID, "soundboardPlaylist");
@@ -135,18 +136,11 @@ function refreshBoard() {
 
 export function setupSoundboard() {
   Hooks.once("init", () => {
-    game.settings.register(MODULE_ID, "soundboardEnabled", {
-      name: "MY_MODULES.Soundboard.Enabled",
-      scope: "world",
-      config: true,
-      type: Boolean,
-      default: true,
-      onChange: refreshBoard
-    });
+    registerFeature("soundboard", { onChange: refreshBoard });
     game.settings.register(MODULE_ID, "soundboardPlaylist", {
       name: "MY_MODULES.Soundboard.Playlist",
       scope: "world",
-      config: true,
+      config: false,
       type: String,
       default: "Soundboard",
       onChange: refreshBoard

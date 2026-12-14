@@ -1,13 +1,15 @@
 import { showsDeathSaves } from "./action-hud/death-saves.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { canViewDeathTray, canViewOwnDeathSaves } from "./death-saves.mjs";
+import { featureEnabled } from "./features.mjs";
 import { hidesDeathResults } from "./hidden-death-saves.mjs";
 
 const SETTING = "showDeathSaveCounters";
 const BADGE = "my-token-death-saves";
 
 export function deathSaveMarks(actor) {
-  if (!game.settings.get(MODULE_ID, SETTING) || !showsDeathSaves(actor)) return null;
+  if (!featureEnabled("deathSavesEnabled") || !game.settings.get(MODULE_ID, SETTING) || !showsDeathSaves(actor))
+    return null;
   if (hidesDeathResults(actor)) return null;
   if (!(game.user.isGM ? canViewDeathTray(actor) : canViewOwnDeathSaves(actor))) return null;
   if (actor.type === "npc" && !actor.system.traits.important && !Object.keys(actor.classes).length) return null;
@@ -66,7 +68,7 @@ export function setupDeathSaveDisplays() {
       name: "MY_MODULES.DeathSaves.ShowCounters",
       hint: "MY_MODULES.DeathSaves.ShowCountersHint",
       scope: "world",
-      config: true,
+      config: false,
       type: Boolean,
       default: false,
       onChange: () => Hooks.callAll(changed)
