@@ -6,6 +6,7 @@ import {
   joinGamemaster,
   MODULE_ID,
   PLAYER_NAME,
+  prepareWorld,
   run,
   waitFor
 } from "./harness.mjs";
@@ -142,10 +143,97 @@ async function checkEnabled(page) {
   await expectSettings(page, { safetyEnabled: true, xCard: false });
 }
 
+async function checkFirstLoad() {
+  const { gm, reload } = await prepareWorld("en");
+  assert(reload, "start with a new world and the module inactive");
+  if (stage === "import") {
+    await gm.evaluate(
+      (id) => Scene.create({ name: "Imported scene", flags: { [id]: { defaultName: "Day" } } }),
+      MODULE_ID
+    );
+  }
+  await gm.browserContext().close();
+  if (stage === "player-first") {
+    const player = await join(PLAYER_NAME, "", "en");
+    await expectSettings(player, { settingsSchema: 0 });
+    await openSettings(player);
+    await player.locator(`${tab} [data-key="${MODULE_ID}.drunkenness"]`).click();
+    await player.locator("#my-drunkenness-config [name=showAlcoholHud]").click();
+    await player.locator("#my-drunkenness-config [type=submit]").click();
+    await player.waitForSelector("#my-drunkenness-config", { hidden: true });
+    await expectSettings(player, { showAlcoholHud: true });
+    await player.browserContext().close();
+  }
+  const firstGM = await joinGamemaster("en");
+  await waitFor(firstGM, (id) => game.settings.get(id, "settingsSchema") === 1, MODULE_ID);
+  await checkFresh(firstGM);
+}
+
+async function checkTwoGMs() {
+  const { gm, reload } = await prepareWorld("en");
+  assert(reload, "start with a new world and the module inactive");
+  const secondName = "Second GM";
+  await gm.evaluate(
+    async (id, name) => {
+      await User.create({ _id: "0000000000000001", name, role: CONST.USER_ROLES.GAMEMASTER }, { keepId: true });
+      game.settings.register(id, "questFolder", { scope: "world", type: String });
+      await game.settings.set(id, "questFolder", "Old Quests");
+    },
+    MODULE_ID,
+    secondName
+  );
+
+  await gm.evaluateOnNewDocument((id) => {
+    window.addEventListener("FoundryFrameworkLoaded", () => {
+      Hooks.once("setup", () => {
+        const Setting = getDocumentClass("Setting");
+        const create = Setting.createDocuments;
+        Setting.createDocuments = async function (data, options) {
+          if (data.some((s) => s.key.startsWith(`${id}.`))) {
+            Setting.createDocuments = create;
+            await new Promise((resolve) => (window.resumeMigration = resolve));
+          }
+          return create.call(this, data, options);
+        };
+      });
+    });
+  }, MODULE_ID);
+  await gm.reload({ waitUntil: "domcontentloaded" });
+  await waitFor(gm, () => !!window.resumeMigration);
+  const second = await join(secondName, "", "en");
+  await waitFor(gm, () => !game.user.isActiveGM);
+  assert(await second.evaluate(() => game.user.isActiveGM), "the second GM did not become active");
+  await expectSettings(second, { settingsSchema: 0 });
+  await gm.evaluate(() => window.resumeMigration());
+  await waitFor(second, (id) => game.settings.get(id, "settingsSchema") === 1, MODULE_ID);
+  await second.reload({ waitUntil: "domcontentloaded" });
+  await waitFor(second, () => globalThis.game?.ready);
+  const records = await second.evaluate(
+    (id) =>
+      game.settings.storage
+        .get("world")
+        .filter((s) => s.user === null && s.key.startsWith(`${id}.`))
+        .map((s) => [s.key, s._stats.lastModifiedBy]),
+    MODULE_ID
+  );
+  const firstId = await gm.evaluate(() => game.userId);
+  assert(new Map(records).size === records.length, "duplicate world settings");
+  assert(
+    records.every(([, writer]) => writer === firstId),
+    "the second GM also wrote settings"
+  );
+  await expectSettings(second, { settingsSchema: 1, questFolder: "Old Quests", partyGlanceEnabled: true });
+}
+
 await run(async () => {
+  if (stage === "import") return check("imported scene flags leave all switches off", checkFirstLoad);
+  if (stage === "player-first")
+    return check("a player preference before the first GM load leaves all switches off", checkFirstLoad);
+  if (stage === "two-gms")
+    return check("a GM handoff during the first write keeps one writer and one document per key", checkTwoGMs);
   assert(
     ["install", "restart", "current", "upgrade", "later"].includes(stage),
-    "Choose install, restart, current, upgrade or later"
+    "Choose install, restart, current, upgrade, later, import, player-first or two-gms"
   );
   const gm = await joinGamemaster("en");
   const version = await gm.evaluate((id) => game.modules.get(id).version, MODULE_ID);
@@ -204,6 +292,8 @@ await run(async () => {
   } else if (stage === "restart") {
     await check("the GM and a player on a new device still see the configured feature", async () => {
       for (const page of [gm, player]) await checkEnabled(page);
+      await expectSettings(player, { showLevels: false, actionHudEnabled: true, safetySignalSound: true });
+      await expectSettings(gm, { showLevels: true });
     });
   } else {
     await check("the update preserves explicit settings and former defaults", async () => {

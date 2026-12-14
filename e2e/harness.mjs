@@ -90,21 +90,25 @@ export async function join(name, password = "", language) {
   return page;
 }
 
-// Logs in the Gamemaster with the module enabled and the test player created, reloading once if it had to enable it.
+export async function prepareWorld(language) {
+  const gm = await join(GM_NAME, GM_PASSWORD, language);
+  const reload = await gm.evaluate(
+    async (moduleId, playerName) => {
+      if (!game.users.getName(playerName)) await User.create({ name: playerName, role: CONST.USER_ROLES.PLAYER });
+      if (game.modules.get(moduleId)?.active) return false;
+      const config = game.settings.get("core", "moduleConfiguration");
+      await game.settings.set("core", "moduleConfiguration", { ...config, [moduleId]: true });
+      return true;
+    },
+    MODULE_ID,
+    PLAYER_NAME
+  );
+  return { gm, reload };
+}
+
 export async function joinGamemaster(language, features = []) {
-  let gm = await join(GM_NAME, GM_PASSWORD, language);
+  let { gm, reload } = await prepareWorld(language);
   await check("the module is enabled and the test player exists", async () => {
-    const reload = await gm.evaluate(
-      async (moduleId, playerName) => {
-        if (!game.users.getName(playerName)) await User.create({ name: playerName, role: CONST.USER_ROLES.PLAYER });
-        if (game.modules.get(moduleId)?.active) return false;
-        const config = game.settings.get("core", "moduleConfiguration");
-        await game.settings.set("core", "moduleConfiguration", { ...config, [moduleId]: true });
-        return true;
-      },
-      MODULE_ID,
-      PLAYER_NAME
-    );
     if (reload) {
       await gm.browserContext().close();
       gm = await join(GM_NAME, GM_PASSWORD, language);
