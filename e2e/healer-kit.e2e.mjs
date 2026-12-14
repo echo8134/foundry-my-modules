@@ -18,21 +18,25 @@ async function createParty(gm) {
       imported.system.uses.spent = 9;
       const activity = imported.system.activities[srdId];
       imported.system.activities = { [importedId]: { ...activity, _id: importedId } };
-      const [healer, patient] = await Actor.createDocuments([
+      const healerName = "Kit healer";
+      const patientName = "Kit patient";
+      const actors = await Actor.createDocuments([
         {
-          name: "Kit healer",
+          name: healerName,
           type: "character",
           ownership: { [game.users.getName(playerName).id]: OWNER },
           items: [kit, imported],
           system: { attributes: { hp: { max: 10, value: 10 } } }
         },
         {
-          name: "Kit patient",
+          name: patientName,
           type: "character",
           ownership: { default: OBSERVER },
           system: { attributes: { hp: { max: 10, value: 0 } } }
         }
       ]);
+      const healer = actors.find((actor) => actor.name === healerName);
+      const patient = actors.find((actor) => actor.name === patientName);
       const tokens = await Promise.all([
         healer.getTokenDocument({ x: 200, y: 200, actorLink: true }),
         patient.getTokenDocument({ x: 350, y: 200, actorLink: true }),
