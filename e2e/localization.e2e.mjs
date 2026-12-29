@@ -77,6 +77,7 @@ await run(async () => {
       "cursorsEnabled",
       "tilesEnabled",
       "harvestingEnabled",
+      "attackBreakdownEnabled",
       "healerKitEnabled"
     ];
     assert(rows.join() === expected.map((key) => `${MODULE_ID}.${key}`).join(), JSON.stringify(rows));

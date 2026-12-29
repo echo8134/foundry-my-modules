@@ -1,0 +1,109 @@
+.my-attack-details {
+  margin-bottom: 6px;
+}
+
+.my-attack-details > summary {
+  cursor: pointer;
+  gap: 8px;
+  padding-block: 3px;
+  overflow-wrap: anywhere;
+}
+
+.my-attack-toggle {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  white-space: nowrap;
+}
+
+.my-attack-toggle::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(-45deg);
+  margin: 0 4px 2px 8px;
+}
+
+.my-attack-details[open] .my-attack-toggle::after {
+  transform: rotate(45deg);
+}
+
+.my-attack-details .my-attack-breakdown {
+  border-block: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  padding-block: 4px;
+}
+
+.roll-configuration .dice button.my-attack-die {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: auto;
+  gap: 0;
+  padding: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+
+.roll-configuration .dice .my-attack-die:is(:hover, :focus-visible) dnd5e-icon {
+  --icon-fill: var(--dnd5e-color-gold);
+}
+
+.my-attack-details > summary:focus-visible,
+.my-attack-die:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.roll-breakdown > .my-attack-breakdown {
+  color: var(--color-text-primary);
+  padding: 6px 10px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.my-attack-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.my-attack-row + .my-attack-row {
+  border-top: 1px dotted color-mix(in srgb, currentColor 24%, transparent);
+}
+
+.my-attack-source {
+  flex: 1;
+}
+
+.my-attack-value {
+  min-width: 2ch;
+  text-align: right;
+}
+
+.my-attack-penalty .my-attack-value {
+  color: color-mix(in srgb, var(--dnd5e-chat-status-failure) 65%, currentColor);
+}
+
+.my-attack-results {
+  max-width: 45%;
+  font-size: var(--font-size-13);
+  color: var(--color-text-secondary);
+}
+
+.my-attack-row.my-attack-selected {
+  background: color-mix(in srgb, var(--dnd5e-color-gold) 22%, transparent);
+  box-shadow: inset 3px 0 var(--dnd5e-color-gold);
+}
+
+.my-attack-row.my-attack-total {
+  justify-content: space-between;
+  color: var(--dnd5e-quote-color);
+  font-weight: bold;
+  margin-top: 4px;
+  border-top: 1px solid var(--dnd5e-color-gold);
+}
