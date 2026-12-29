@@ -433,6 +433,12 @@ await run(async () => {
       await setWorld(gm, "hangover", false);
       await correct(gm, gmSheet, 5, 5);
       await status("poisoned", true);
+      await gm.evaluate((id) => {
+        window.proneAttempts = 0;
+        Hooks.on("preCreateActiveEffect", (effect) => {
+          if (effect.parent?.id === id && effect.statuses.has("prone")) window.proneAttempts++;
+        });
+      }, actorId);
       await drinkOne(player, HUD);
       await expectCounters(6, 6);
       for (const row of [sheet, HUD]) {
@@ -441,6 +447,7 @@ await run(async () => {
         }
       }
       await status("unconscious", true);
+      await status("prone", true);
       await gm.evaluate((id) => game.actors.get(id).update({ "system.attributes.hp.value": 1 }), actorId);
       const delay = await gm.evaluate(
         (id, mod) => game.actors.get(id).getFlag(mod, "drunkenness").wakeAt - game.time.worldTime,
@@ -454,6 +461,7 @@ await run(async () => {
       await advance(gm, 1);
       await expectCounters(6, 0);
       await status("unconscious", false);
+      assert((await gm.evaluate(() => window.proneAttempts)) === 1, "level six must create prone exactly once");
       await status("poisoned", false);
       await advance(gm, HOUR);
       const awake = await gm.evaluate((id) => {
