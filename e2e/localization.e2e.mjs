@@ -78,7 +78,8 @@ await run(async () => {
       "tilesEnabled",
       "harvestingEnabled",
       "attackBreakdownEnabled",
-      "healerKitEnabled"
+      "healerKitEnabled",
+      "feedbackBoxEnabled"
     ];
     assert(rows.join() === expected.map((key) => `${MODULE_ID}.${key}`).join(), JSON.stringify(rows));
     assert(!(await gm.$eval(tab, (el) => el.textContent.includes("MY_MODULES."))), "untranslated setting");
