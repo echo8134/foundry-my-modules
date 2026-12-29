@@ -530,6 +530,7 @@
   "MY_MODULES.BribeBox.InvalidNote": "Verwende eine Textnachricht mit höchstens 280 Zeichen.",
   "MY_MODULES.BribeBox.Cooldown": "Bitte warte einen Moment und versuche es erneut.",
   "MY_MODULES.BribeBox.NoReply": "Die SL hat noch nicht bestätigt. Prüfe deinen Deckel vor dem nächsten Wurf.",
+  "MY_MODULES.BribeBox.ArchiveFailed": "Alte Belege des Bestechungsbeutels können noch Notizen für Spieler offenlegen. Prüfe die Berechtigungen des SL-Kompendiums und lade die Welt neu, bevor Spieler beitreten.",
   "MY_MODULES.BribeBox.Failed": "Die SL konnte die Änderung nicht speichern.",
   "MY_MODULES.BribeBox.DeliveredSecret": "Heimlich eingeworfen. Nur die SL weiß Bescheid.",
   "MY_MODULES.BribeBox.DeliveredAnon": "Eingeworfen. Die Runde weiß nur, dass jemand gezahlt hat.",

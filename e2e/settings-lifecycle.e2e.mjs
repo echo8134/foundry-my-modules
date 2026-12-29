@@ -307,7 +307,7 @@ await run(async () => {
     return check("switches reflect the migration that finished while the form opened", checkPendingRender);
   assert(
     ["install", "restart", "current", "upgrade", "later"].includes(stage),
-    "Choose a settings migration stage from the README"
+    "Choose a settings migration stage from docs/settings-migration.md"
   );
   const gm = await joinGamemaster("en");
   const version = await gm.evaluate((id) => game.modules.get(id).version, MODULE_ID);

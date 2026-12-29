@@ -81,13 +81,17 @@ export async function join(name, password = "", language) {
     }
   );
   await page.evaluate(() => game.constructor.getWorldStatus(game.socket));
+  await dismissHardwareWarning(page);
+  return page;
+}
+
+export async function dismissHardwareWarning(page) {
   await page.evaluate(() => {
     const warning = game.i18n.localize("ERROR.NoHardwareAcceleration");
     for (const notice of document.querySelectorAll("#notifications .permanent.warning p")) {
       if (notice.textContent === warning) notice.click();
     }
   });
-  return page;
 }
 
 export async function prepareWorld(language) {

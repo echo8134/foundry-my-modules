@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { publicLedger, settleTab, summarize } from "../scripts/bribe-box/ledger.mjs";
+import { archiveReceipts, publicLedger, settleTab, summarize } from "../scripts/bribe-box/ledger.mjs";
 
 test("settling a mixed tab preserves the all-time public record, later coins and other accounts", () => {
   const users = new Map([["a", { name: "Renamed" }]]);
@@ -38,4 +38,26 @@ test("settling a mixed tab preserves the all-time public record, later coins and
   assert.equal(summarize(paid, users).find((row) => row.userId === "a").coins, 0);
   assert.deepEqual(publicLedger(paid, users), before);
   assert.equal(paid.length, entries.length);
+});
+
+test("an interrupted receipt archive must be safe to retry before chat is scrubbed", async (t) => {
+  const cards = { whisper: { name: "Player", note: "Private" } };
+  let saved;
+  const journal = {
+    update: async () => undefined,
+    getFlag: (_id, key) => (key === "legacyReceipts" ? saved : undefined)
+  };
+  const pack = {
+    ownership: { PLAYER: "NONE", TRUSTED: "NONE" },
+    getDocuments: async () => [journal]
+  };
+  globalThis.game = { user: { isGM: true }, packs: new Map([["world.my-modules-bribe-box", pack]]) };
+  t.after(() => {
+    delete globalThis.game;
+  });
+  await assert.rejects(archiveReceipts(cards), /archive/i);
+  saved = { whisper: { name: "Player" } };
+  await assert.rejects(archiveReceipts(cards), /archive/i);
+  saved = structuredClone(cards);
+  await archiveReceipts(cards);
 });

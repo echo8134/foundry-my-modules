@@ -577,6 +577,7 @@
   "MY_MODULES.BribeBox.InvalidNote": "Use a text note of up to 280 characters.",
   "MY_MODULES.BribeBox.Cooldown": "Please wait a moment before trying again.",
   "MY_MODULES.BribeBox.NoReply": "The GM hasn’t confirmed this request. Check your tab before tossing again.",
+  "MY_MODULES.BribeBox.ArchiveFailed": "Old Bribe Box receipts may still expose notes to players. Check the GM-only compendium permissions and reload before players join.",
   "MY_MODULES.BribeBox.Failed": "The GM could not record the change.",
   "MY_MODULES.BribeBox.DeliveredSecret": "Delivered quietly. Only the GM knows.",
   "MY_MODULES.BribeBox.DeliveredAnon": "Delivered. The table knows someone paid up, not who.",
