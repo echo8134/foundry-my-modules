@@ -6,7 +6,10 @@ const journalId = "FeedbackLedger01";
 const ownership = { PLAYER: "NONE", TRUSTED: "NONE", ASSISTANT: "OWNER", GAMEMASTER: "OWNER" };
 
 export const feedbackBoxEnabled = () => game.system.id === "dnd5e" && featureEnabled("feedbackBoxEnabled");
-export const label = (key) => game.i18n.localize(`MY_MODULES.FeedbackBox.${key}`);
+export const label = (key, data) =>
+  data ? game.i18n.format(`MY_MODULES.FeedbackBox.${key}`, data) : game.i18n.localize(`MY_MODULES.FeedbackBox.${key}`);
+export const rewardGP = () => game.settings.get(MODULE_ID, "feedbackRewardGP");
+export const validAmount = (value) => Number.isInteger(value) && value >= 1 && value <= 9999;
 
 export async function openLedger(create = false) {
   if (!game.user.isGM) throw new Error(label("GMOnly"));
@@ -34,6 +37,7 @@ export async function openLedger(create = false) {
   const entries = structuredClone(journal?.getFlag(MODULE_ID, "feedback") ?? []);
   return {
     entries,
+    journal,
     async save() {
       checkWriter();
       const saved = await journal.update(
@@ -66,24 +70,26 @@ export function recipient(entry) {
   return { actor: assignedCharacter(entry.userId) };
 }
 
-async function pinRecipientBeforePayment(ledger, entry, actor) {
-  if (entry.actorId === actor.id) return;
+async function pinRecipientBeforePayment(ledger, entry, actor, amount) {
+  if (entry.actorId === actor.id && entry.amount === amount && entry.actorName === actor.name) return;
+  entry.amount = amount;
   entry.actorId = actor.id;
   entry.actorName = actor.name;
   await ledger.save();
 }
 
-export async function implement(ledger, entry, expectedActorId) {
+export async function implement(ledger, entry, expectedActorId, amount) {
+  if (!validAmount(amount)) throw new Error(label("InvalidGold"));
   const { actor, reconcile } = recipient(entry);
   if (!actor || expectedActorId !== actor.id) throw new Error(label("Changed"));
   if (!reconcile) {
-    await pinRecipientBeforePayment(ledger, entry, actor);
+    await pinRecipientBeforePayment(ledger, entry, actor, amount);
     checkWriter();
     if (assignedCharacter(entry.userId)?.id !== actor.id) throw new Error(label("Changed"));
     const gp = actor.system.currency.gp;
-    if (!Number.isSafeInteger(gp) || !Number.isSafeInteger(gp + 10)) throw new Error(label("Failed"));
+    if (!Number.isSafeInteger(gp) || !Number.isSafeInteger(gp + amount)) throw new Error(label("Failed"));
     const updated = await actor.update({
-      "system.currency.gp": gp + 10,
+      "system.currency.gp": gp + amount,
       [`flags.${MODULE_ID}.feedbackRewards.${entry.id}`]: Date.now()
     });
     if (!updated || !receipt(actor, entry)) throw new Error(label("Failed"));

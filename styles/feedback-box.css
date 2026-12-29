@@ -34,9 +34,29 @@
 }
 .feedback-body > header {
   justify-content: start;
-  border-bottom: 1px solid #b89a65;
-  padding-bottom: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+}
+.feedback-body .feedback-default {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.feedback-default label {
+  flex: 1;
+}
+.feedback-body input[type="number"] {
+  flex: 0 0 75px;
+  width: 75px;
+  border: 1px solid #ab8b56;
+  background: #fffaed;
+  color: #291a0d;
+  font: inherit;
+  text-align: center;
+}
+.feedback-body input:invalid {
+  border-color: #9c2a15;
+  box-shadow: inset 0 0 0 1px #9c2a15;
 }
 .feedback-coin {
   display: grid;
@@ -56,6 +76,12 @@
     serif;
   text-shadow: 0 1px #fff3ae;
   transform: rotate(-12deg);
+}
+.feedback-coin[data-digits="3"] {
+  font-size: 22px;
+}
+.feedback-coin[data-digits="4"] {
+  font-size: 17px;
 }
 .feedback-body :is(h1, h2) {
   margin: 0;
@@ -96,6 +122,13 @@
   border-radius: 5px;
   background: #fffaeda8;
 }
+.feedback-body article :is(header, footer) {
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.feedback-body article footer > span {
+  flex: 1 1 90px;
+}
 .feedback-body article p {
   margin: 7px 0 10px;
   white-space: pre-wrap;
@@ -110,7 +143,9 @@
 .feedback-body button {
   flex: none;
   width: auto;
+  max-width: 100%;
   height: auto;
+  white-space: normal;
   padding: 7px 10px;
   border: 1px solid #865609;
   border-radius: 5px;
@@ -121,13 +156,33 @@
     Georgia,
     serif;
 }
-.feedback-body button:hover:not(:disabled) {
-  background: #ffdf86;
-  box-shadow: 0 2px 6px #5a37124d;
+.feedback-body nav {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #b89a65;
+}
+.feedback-body nav button {
+  flex: 1;
+  border-radius: 5px 5px 0 0;
+  border-bottom: 0;
 }
 .feedback-body button:disabled {
   filter: grayscale(0.8);
   opacity: 0.65;
+}
+.feedback-body nav button[aria-pressed="false"] {
+  border-color: #b89a65;
+  background: #fffaed70;
+  font-weight: normal;
+}
+.feedback-body :is(button, input, textarea):focus-visible {
+  outline: 2px solid #663a12;
+  outline-offset: 2px;
+}
+.feedback-body button:hover:not(:disabled) {
+  background: #ffdf86;
+  box-shadow: 0 2px 6px #5a37124d;
 }
 .feedback-body [role="status"] {
   min-height: 1.3em;

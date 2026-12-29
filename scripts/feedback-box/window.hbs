@@ -1,14 +1,57 @@
 <section class="feedback-body">
   <header>
-    <div class="feedback-coin" aria-hidden="true">10</div>
+    <div class="feedback-coin" data-digits="{{reward.length}}" aria-hidden="true">{{reward}}</div>
     <div>
       <h1>{{#if gm}}{{localize "MY_MODULES.FeedbackBox.Inbox"}}{{else}}{{localize "MY_MODULES.FeedbackBox.Heading"}}{{/if}}</h1>
-      <p>{{#if gm}}{{localize "MY_MODULES.FeedbackBox.Review"}}{{else}}{{localize "MY_MODULES.FeedbackBox.Offer"}}{{/if}}</p>
+      <p>{{#if gm}}{{localize "MY_MODULES.FeedbackBox.Review" amount=reward}}{{else}}{{localize "MY_MODULES.FeedbackBox.Offer" amount=reward}}{{/if}}</p>
     </div>
   </header>
-  {{#if gm}}
-    <h2>{{localize "MY_MODULES.FeedbackBox.Pending"}} · {{pending.length}}</h2>
-    {{#each pending}}
+  <nav aria-label="{{localize 'MY_MODULES.FeedbackBox.Title'}}">
+    <button type="button" data-action="inbox" aria-pressed="{{#if log}}false{{else}}true{{/if}}">
+      {{#if gm}}{{localize "MY_MODULES.FeedbackBox.InboxTab"}}{{else}}{{localize "MY_MODULES.FeedbackBox.Submit"}}{{/if}}
+    </button>
+    <button type="button" data-action="log" aria-pressed="{{#if log}}true{{else}}false{{/if}}">
+      <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+      {{#if gm}}{{localize "MY_MODULES.FeedbackBox.Log"}}{{else}}{{localize "MY_MODULES.FeedbackBox.MyFeedback"}}{{/if}}
+    </button>
+  </nav>
+  {{#if log}}
+    {{#if offline}}<p>{{localize "MY_MODULES.FeedbackBox.OfflineLog"}}</p>{{/if}}
+    {{#each rows}}
+      <article data-id="{{id}}" {{#if paidAt}}class="feedback-paid"{{/if}}>
+        <header>
+          {{#if @root.gm}}<strong>{{name}}</strong>{{/if}}
+          <time>{{localize "MY_MODULES.FeedbackBox.Submitted" time=time}}</time>
+        </header>
+        <p>{{text}}</p>
+        <footer>
+          {{#if paidAt}}
+            <strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{localize "MY_MODULES.FeedbackBox.Paid" amount=amount}} · {{actorName}}</strong>
+            <time>{{paidAt}}</time>
+          {{else if reconcile}}
+            <strong>{{localize "MY_MODULES.FeedbackBox.Unconfirmed" amount=amount}} · {{actorName}}</strong>
+          {{else if localOnly}}
+            <strong>{{localize "MY_MODULES.FeedbackBox.LocalOnly"}}</strong>
+          {{else if queued}}
+            <strong>{{localize "MY_MODULES.FeedbackBox.Waiting"}}</strong>
+          {{else}}
+            <strong>{{localize "MY_MODULES.FeedbackBox.Pending"}}</strong>
+          {{/if}}
+        </footer>
+      </article>
+    {{else unless offline}}
+      <p>{{#if gm}}{{localize "MY_MODULES.FeedbackBox.EmptyLog"}}{{else}}{{localize "MY_MODULES.FeedbackBox.EmptyMine"}}{{/if}}</p>
+    {{/each}}
+  {{else if gm}}
+    {{#if canSetReward}}
+      <div class="feedback-default">
+        <label for="feedback-reward">{{localize "MY_MODULES.FeedbackBox.DefaultReward"}}</label>
+        <input id="feedback-reward" name="feedbackRewardGP" type="number" min="1" max="9999" step="1" required value="{{defaultReward}}" {{#if busy}}disabled{{/if}}>
+        <button type="button" data-action="saveReward" {{#if busy}}disabled{{/if}}>{{localize "MY_MODULES.FeedbackBox.SaveReward"}}</button>
+      </div>
+    {{/if}}
+    <h2>{{localize "MY_MODULES.FeedbackBox.Pending"}} · {{rows.length}}</h2>
+    {{#each rows}}
       <article data-id="{{id}}">
         <header><strong>{{name}}</strong><time>{{time}}</time></header>
         <p>{{text}}</p>
@@ -20,22 +63,19 @@
           {{else}}
             <span>{{localize "MY_MODULES.FeedbackBox.NoCharacter"}}</span>
           {{/if}}
-          <button type="button" data-action="implement" data-id="{{id}}" data-actor-id="{{actorId}}" {{#unless actorId}}disabled{{/unless}}>
+          {{#unless reconcile}}
+            <input id="feedback-amount-{{id}}" name="amount" type="number" min="1" max="9999" step="1" required
+              aria-label="{{localize 'MY_MODULES.FeedbackBox.Amount' name=name}}" value="{{amount}}" {{#if paying}}disabled{{/if}}>
+          {{/unless}}
+          <button type="button" data-action="implement" data-id="{{id}}" data-actor-id="{{actorId}}" {{#if reconcile}}data-amount="{{amount}}"{{/if}}
+            {{#if paying}}disabled{{else unless actorId}}disabled{{/if}}>
             <i class="fa-solid fa-check" aria-hidden="true"></i>
-            {{#if reconcile}}{{localize "MY_MODULES.FeedbackBox.Reconcile"}}{{else}}{{localize "MY_MODULES.FeedbackBox.Implement"}}{{/if}}
+            <span>{{#if reconcile}}{{localize "MY_MODULES.FeedbackBox.Reconcile" amount=amount}}{{else}}{{localize "MY_MODULES.FeedbackBox.Implement" amount=amount}}{{/if}}</span>
           </button>
         </footer>
       </article>
     {{else}}
       <p>{{localize "MY_MODULES.FeedbackBox.Empty"}}</p>
-    {{/each}}
-    <h2>{{localize "MY_MODULES.FeedbackBox.History"}} · {{paid.length}}</h2>
-    {{#each paid}}
-      <article data-id="{{id}}" class="feedback-paid">
-        <header><strong>{{name}}</strong><time>{{time}}</time></header>
-        <p>{{text}}</p>
-        <footer><strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{localize "MY_MODULES.FeedbackBox.Paid"}} · {{actorName}}</strong></footer>
-      </article>
     {{/each}}
   {{else}}
     <label for="feedback-idea">{{localize "MY_MODULES.FeedbackBox.Prompt"}}</label>
