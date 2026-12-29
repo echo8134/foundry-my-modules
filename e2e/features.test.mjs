@@ -61,6 +61,7 @@ test("the upgrade respects switches saved as off and a private death save recipi
   await Promise.all([ready(), ready()]);
   assert.equal(settings.safetyEnabled, false);
   assert.equal(settings.deathSavesEnabled, true);
+  assert.equal(featureEnabled("attackBreakdownEnabled"), false);
   assert.equal(settings.settingsSchema, 1);
 });
 

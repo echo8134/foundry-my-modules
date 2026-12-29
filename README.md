@@ -246,6 +246,17 @@ if (first) await quests.openQuest(first.uuid);
 </details>
 
 <details>
+<summary><h3>Attack roll breakdown (dnd5e)</h3></summary>
+
+As GM, enable **Attack roll breakdown** in the module settings and reload the world.
+
+Click **Details** beside the attack formula to see what each modifier adds or subtracts. Click a die to highlight its contribution. For example, two separate +3 bonuses can come from Dexterity and proficiency.
+
+After the roll, click the total in chat to see the sources and the actual dice results. Click it again to hide them. If a bonus has a label such as `1d4[Bless]`, the breakdown uses that name. Otherwise it shows the type of bonus that dnd5e supplied.
+
+</details>
+
+<details>
 <summary><h3>Chat dice tray</h3></summary>
 
 Click a die beneath the chat input to add it to the roll. The count above each die follows your draft. Shift-click to enter a quantity. Ctrl-click or Cmd-click rolls one die immediately and keeps your draft in the editor.

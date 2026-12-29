@@ -1,4 +1,5 @@
 import { setupActionHud } from "./action-hud/hud.mjs";
+import { setupAttackBreakdown } from "./attack-breakdown.mjs";
 import { setupBribeBox } from "./bribe-box/window.mjs";
 import { setupCalendarTiles } from "./calendar-tile.mjs";
 import { MODULE_ID } from "./constants.mjs";
@@ -54,6 +55,7 @@ setupWoundStages();
 
 Hooks.once("init", () => {
   registerOptionMenus();
+  if (game.system.id === "dnd5e" && featureEnabled("attackBreakdownEnabled")) setupAttackBreakdown();
   if (featureEnabled("diceTrayEnabled")) setupDiceTray();
   if (featureEnabled("tilesEnabled")) {
     setupTiles();
