@@ -499,12 +499,18 @@ await run(async () => {
             speaker: { alias: "Bribe Box" },
             flags: { [id]: { bribePrivate: card } }
           },
-          { messageMode: "gm", broadcast: false }
+          { messageMode: "gm" }
         );
         return message.id;
       },
       MODULE_ID,
       payer
+    );
+    await waitFor(
+      observer,
+      (mid, id) => game.messages.get(mid)?.getFlag(id, "bribePrivate")?.note === "Old private receipt",
+      legacyId,
+      MODULE_ID
     );
     await check("an offline GM leaves the coin and note in the player's box", async () => {
       const url = gm.url();
@@ -554,6 +560,7 @@ await run(async () => {
         legacyId,
         MODULE_ID
       );
+      await waitFor(observer, (mid, id) => !game.messages.get(mid)?.getFlag(id, "bribePrivate"), legacyId, MODULE_ID);
       await observer.reload({ waitUntil: "domcontentloaded" });
       await waitFor(observer, () => globalThis.game?.ready && globalThis.canvas?.ready && !canvas.loading);
       const raw = await observer.evaluate(
