@@ -1,4 +1,4 @@
-import { assert, check, join, joinGamemaster, MODULE_ID, run, waitFor } from "./harness.mjs";
+import { assert, check, dismissHardwareWarning, join, joinGamemaster, MODULE_ID, run, waitFor } from "./harness.mjs";
 
 const box = "#my-bribe-box";
 const ledger = `${box} .bribe-ledger`;
@@ -104,6 +104,7 @@ await run(async () => {
   const payer = `Bribe payer ${stamp}`;
   const reader = `Bribe reader ${stamp}`;
   const notePrefix = `Private slip ${stamp}`;
+  let legacyId;
   const original = await gm.evaluate(
     async (id, packId) => {
       const pack = game.packs.get(packId);
@@ -488,6 +489,23 @@ await run(async () => {
       );
       assert(log === scenarios.length, "settlement erased a GM log entry");
     });
+    legacyId = await gm.evaluate(
+      async (id, name) => {
+        const card = { name, amount: 10, total: 10, tableSaw: "Nothing.", note: "Old private receipt" };
+        const message = await ChatMessage.create(
+          {
+            whisper: [game.user.id],
+            content: "A bribe",
+            speaker: { alias: "Bribe Box" },
+            flags: { [id]: { bribePrivate: card } }
+          },
+          { messageMode: "gm", broadcast: false }
+        );
+        return message.id;
+      },
+      MODULE_ID,
+      payer
+    );
     await check("an offline GM leaves the coin and note in the player's box", async () => {
       const url = gm.url();
       try {
@@ -504,7 +522,8 @@ await run(async () => {
         assert(await player.$eval("#bribe-note", (el) => el.value === "Keep this coin"), "lost the unsent note");
       } finally {
         await gm.goto(url, { waitUntil: "domcontentloaded" });
-        await waitFor(gm, () => globalThis.game?.ready && globalThis.canvas?.ready);
+        await waitFor(gm, () => globalThis.game?.ready && globalThis.canvas?.ready && !canvas.loading);
+        await dismissHardwareWarning(gm);
       }
       await open(gm);
       await showView(gm, "gmLog");
@@ -524,6 +543,25 @@ await run(async () => {
         scenarios.length
       );
     });
+    await check("existing GM whispers retain their receipts without storing private details in chat", async () => {
+      await waitFor(
+        gm,
+        (mid, id) =>
+          !game.messages.get(mid)?.getFlag(id, "bribePrivate") &&
+          document
+            .querySelector(`[data-message-id="${mid}"] .bribe-private-chat`)
+            ?.textContent.includes("Old private receipt"),
+        legacyId,
+        MODULE_ID
+      );
+      await observer.reload({ waitUntil: "domcontentloaded" });
+      await waitFor(observer, () => globalThis.game?.ready && globalThis.canvas?.ready && !canvas.loading);
+      const raw = await observer.evaluate(
+        (mid) => JSON.stringify([game.messages.get(mid)?.toObject(), game.data.messages?.find?.((m) => m._id === mid)]),
+        legacyId
+      );
+      assert(!raw.includes(payer) && !raw.includes("Old private receipt"), "old receipt exposed on reconnect");
+    });
     await check("a disabled Bribe Box still replies to a pending client request", async () => {
       await gm.evaluate((id) => game.settings.set(id, "bribeBoxEnabled", false), MODULE_ID);
       await waitFor(player, (id) => !game.settings.get(id, "bribeBoxEnabled"), MODULE_ID);
@@ -531,17 +569,21 @@ await run(async () => {
     });
   } finally {
     await gm.evaluate(
-      async (id, packId, saved, users) => {
+      async (id, packId, saved, users, legacyId) => {
         const pack = game.packs.get(packId);
         const entry = pack && (await pack.getIndex()).getName("Bribe Box Ledger");
-        const receipts = new Set();
+        const receipts = new Set([legacyId]);
         if (entry) {
           const document = await pack.getDocument(entry._id);
           const records = document.getFlag(id, "bribes") ?? [];
           for (const record of records) if (users.includes(record.userId)) receipts.add(record.messageId);
           const remaining = records.filter((record) => !users.includes(record.userId));
           if (!saved.hadEntry && !remaining.length) await document.delete();
-          else await document.update({ [`flags.${id}.bribes`]: remaining }, { broadcast: false });
+          else {
+            const changes = { [`flags.${id}.bribes`]: remaining };
+            if (legacyId) changes[`flags.${id}.legacyReceipts.-=${legacyId}`] = null;
+            await document.update(changes, { broadcast: false });
+          }
         }
         if (!saved.hadPack && pack && !(await pack.getIndex()).size) await pack.deleteCompendium();
         const created = game.messages
@@ -560,7 +602,8 @@ await run(async () => {
       MODULE_ID,
       packName,
       original,
-      users
+      users,
+      legacyId
     );
   }
 });
