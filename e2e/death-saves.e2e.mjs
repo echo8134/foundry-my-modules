@@ -186,6 +186,7 @@ const reset = (player, actorId, marks = 0) =>
 async function createTokenScene(gm, actorId) {
   return gm.evaluate(async (id) => {
     const token = await game.actors.get(id).getTokenDocument({
+      level: Scene.metadata.defaultLevelId,
       actorLink: true,
       displayName: CONST.TOKEN_DISPLAY_MODES.ALWAYS,
       x: 400,
