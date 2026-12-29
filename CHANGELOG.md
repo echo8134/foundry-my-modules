@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.30](https://github.com/echo8134/foundry-my-modules/compare/v0.10.29...v0.10.30) (2026-12-29)
+
+
+### Features
+
+* **drunkenness:** collapse the Drunkenness controls by default on NPC sheets ([#150](https://github.com/echo8134/foundry-my-modules/issues/150)) ([a2b9ddc](https://github.com/echo8134/foundry-my-modules/commit/a2b9ddc83c472dd5b6af80d5281c59391558c7df))
+
 ## [0.10.29](https://github.com/echo8134/foundry-my-modules/compare/v0.10.28...v0.10.29) (2026-12-29)
 
 
