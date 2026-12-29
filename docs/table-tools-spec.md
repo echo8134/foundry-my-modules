@@ -148,7 +148,9 @@ To keep a particular token's display mode, open its configuration and check **Us
 <details>
 <summary><h3>Bribe Box</h3></summary>
 
-Open **Table Tools** in the scene controls and choose the money sack. Drag the 10 € coin into the sack or choose **Toss a coin to your DM**. An active GM records the coin against your player account. You can include a note of up to 280 characters. Keep sensitive information out of notes.
+Open **Table Tools** in the scene controls and choose the money sack. Drag the 10 € coin into the sack or choose **Toss a coin to your DM**. An active GM records the coin against your player account. You can include a note of up to 280 characters. Only GMs can read new notes in the ledger and chat.
+
+**Upgrading an existing world?** Sign in as GM before players join. The module moves old receipt details from chat to the GM-only compendium. If you see a warning, check the compendium permissions and reload. This cannot recall data already sent to players.
 
 - **Nobody** omits the coin from the public ledger and announcements. **Anonymous** adds it to the shared anonymous row. **With my name** adds it to your public total. The box remembers your last choice.
 - Open **Ledger** in the title bar to see every named and anonymous coin ever recorded. **On the record** totals those coins. Your own tab shows what you still owe across all three kinds.

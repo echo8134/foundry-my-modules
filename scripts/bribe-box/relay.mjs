@@ -2,9 +2,11 @@ import { MODULE_ID } from "../constants.mjs";
 import { featureEnabled } from "../features.mjs";
 import { registerWorldRequest } from "../safety/relay.mjs";
 import {
+  archiveReceipts,
   COIN_VALUE,
   publicLedger,
   readLedger,
+  readReceiptHistory,
   setting,
   settleTab,
   summarize,
@@ -53,6 +55,7 @@ async function projectPublic(entries) {
 }
 
 const gmRecipients = () => game.users.filter((user) => user.isGM).map((user) => user.id);
+const privateMessage = "Private message";
 
 function receipt(entry) {
   const table = { named: `${entry.name} has bribed the GM.`, anon: "Someone has bribed the GM.", secret: "Nothing." };
@@ -70,13 +73,8 @@ async function announceBribe(entry) {
   send("bribePrivateToast", { name: entry.name }, gmIds);
   const cards = [
     ChatMessage.create(
-      {
-        whisper: gmIds,
-        speaker: { alias: "Bribe Box" },
-        content: "A bribe",
-        flags: { [MODULE_ID]: { bribePrivate: receipt(entry) } }
-      },
-      { messageMode: "gm" }
+      { _id: entry.messageId, whisper: gmIds, content: privateMessage },
+      { messageMode: "gm", keepId: true }
     )
   ];
   if (entry.visibility !== "secret") {
@@ -127,6 +125,7 @@ async function relayRequest(data, senderId, rejection) {
       const row = summarize(entries).find((row) => row.userId === senderId);
       const entry = {
         id: requestId,
+        messageId: foundry.utils.randomID(),
         userId: senderId,
         name: game.users.get(senderId).name,
         visibility,
@@ -184,16 +183,60 @@ function receive(data, senderId, showToast) {
   }
 }
 
-// Older whispers stored only an entry ID. Share one lookup across their chat renders.
-let legacyReceipts;
-async function oldReceipt(id) {
-  legacyReceipts ??= readLedger()
-    .then((entries) => new Map(entries.map((entry) => [entry.id, receipt(entry)])))
-    .catch((error) => {
-      legacyReceipts = undefined;
-      throw error;
+async function protectOldReceipts() {
+  const cards = {};
+  const updates = [];
+  for (const message of game.messages) {
+    const card = message.getFlag(MODULE_ID, "bribePrivate");
+    if (
+      !message.whisper.length ||
+      message.content !== "A bribe" ||
+      typeof card?.note !== "string" ||
+      typeof card.name !== "string" ||
+      typeof card.tableSaw !== "string" ||
+      !Number.isFinite(card.amount) ||
+      !Number.isFinite(card.total)
+    )
+      continue;
+    const { name, amount, total, note, tableSaw } = card;
+    cards[message.id] = { name, amount, total, note, tableSaw };
+    updates.push({
+      _id: message.id,
+      content: privateMessage,
+      "speaker.alias": "GM",
+      [`flags.${MODULE_ID}.-=bribePrivate`]: null
     });
-  return (await legacyReceipts).get(id);
+  }
+  if (!updates.length) return;
+  // A whisper's flags reach every player. Archive old cards before clearing them.
+  await archiveReceipts(cards);
+  await ChatMessage.updateDocuments(updates);
+  if (updates.some(({ _id }) => game.messages.get(_id)?.getFlag(MODULE_ID, "bribePrivate"))) {
+    throw new Error("Incomplete Bribe Box chat cleanup.");
+  }
+}
+
+let pendingLedger;
+async function privateReceipt(message) {
+  const flag = message.getFlag(MODULE_ID, "bribePrivate");
+  if (flag && typeof flag !== "string") return flag;
+  if (!flag && (!message.id || !message.whisper?.length || message.content !== privateMessage)) return;
+
+  function lookup({ entries, legacy }) {
+    if (!flag && legacy[message.id]) return legacy[message.id];
+    const entry = entries.find((entry) => (flag ? entry.id === flag : entry.messageId === message.id));
+    return entry && receipt(entry);
+  }
+
+  // Share reads during chat reload, but another GM tab may have saved a toss since the read started.
+  if (pendingLedger) {
+    const card = lookup(await pendingLedger);
+    if (card) return card;
+  }
+  pendingLedger ??= readReceiptHistory().finally(() => {
+    pendingLedger = undefined;
+  });
+  return lookup(await pendingLedger);
 }
 
 async function renderChat(message, html, coin) {
@@ -206,9 +249,8 @@ async function renderChat(message, html, coin) {
     if (sender) sender.textContent = label("Title");
     content.classList.add("bribe-public-chat");
     content.replaceChildren(coin(), publicText(publicCard.name ?? undefined, "Chat"));
-  } else if (game.user.isGM && message.getFlag(MODULE_ID, "bribePrivate")) {
-    const flag = message.getFlag(MODULE_ID, "bribePrivate");
-    const card = typeof flag === "string" ? await oldReceipt(flag) : flag;
+  } else if (game.user.isGM) {
+    const card = await privateReceipt(message);
     if (!card) return;
     const heading = document.createElement("header");
     heading.textContent = "A bribe · only GMs see this";
@@ -241,5 +283,10 @@ export function setupBribeRelay(showToast, coin) {
       renderChat(message, html, coin).catch((error) => console.warn(MODULE_ID, error));
     });
   });
-  Hooks.once("ready", () => game.socket.on(channel, (data, senderId) => receive(data, senderId, showToast)));
+  Hooks.once("ready", () => {
+    game.socket.on(channel, (data, senderId) => receive(data, senderId, showToast));
+    if (game.users.activeGM?.isSelf) {
+      protectOldReceipts().catch(() => ui.notifications.error(label("ArchiveFailed"), { permanent: true }));
+    }
+  });
 }

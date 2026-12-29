@@ -36,6 +36,26 @@ export async function readLedger() {
   return (await ledger())?.getFlag(MODULE_ID, "bribes") ?? [];
 }
 
+export async function readReceiptHistory() {
+  const document = await ledger();
+  return {
+    entries: document?.getFlag(MODULE_ID, "bribes") ?? [],
+    legacy: document?.getFlag(MODULE_ID, "legacyReceipts") ?? {}
+  };
+}
+
+export async function archiveReceipts(cards) {
+  const document = await ledger(true);
+  await document.update({ [`flags.${MODULE_ID}.legacyReceipts`]: cards }, { broadcast: false });
+  // Foundry hooks can cancel writes without throwing. A retry may already have the complete archive.
+  const { legacy } = await readReceiptHistory();
+  for (const [id, card] of Object.entries(cards)) {
+    if (Object.entries(card).some(([key, value]) => legacy[id]?.[key] !== value)) {
+      throw new Error("Incomplete Bribe Box receipt archive.");
+    }
+  }
+}
+
 export async function writeLedger(entries) {
   const document = await ledger(true);
   await document.update({ [`flags.${MODULE_ID}.bribes`]: entries }, { broadcast: false, diff: false });
