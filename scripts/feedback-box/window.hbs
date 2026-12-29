@@ -1,0 +1,51 @@
+<section class="feedback-body">
+  <header>
+    <div class="feedback-coin" aria-hidden="true">10</div>
+    <div>
+      <h1>{{#if gm}}{{localize "MY_MODULES.FeedbackBox.Inbox"}}{{else}}{{localize "MY_MODULES.FeedbackBox.Heading"}}{{/if}}</h1>
+      <p>{{#if gm}}{{localize "MY_MODULES.FeedbackBox.Review"}}{{else}}{{localize "MY_MODULES.FeedbackBox.Offer"}}{{/if}}</p>
+    </div>
+  </header>
+  {{#if gm}}
+    <h2>{{localize "MY_MODULES.FeedbackBox.Pending"}} · {{pending.length}}</h2>
+    {{#each pending}}
+      <article data-id="{{id}}">
+        <header><strong>{{name}}</strong><time>{{time}}</time></header>
+        <p>{{text}}</p>
+        <footer>
+          {{#if actorId}}
+            <span><i class="fa-solid fa-user" aria-hidden="true"></i> {{actorName}}</span>
+          {{else if missing}}
+            <span>{{actorName}} · {{localize "MY_MODULES.FeedbackBox.Missing"}}</span>
+          {{else}}
+            <span>{{localize "MY_MODULES.FeedbackBox.NoCharacter"}}</span>
+          {{/if}}
+          <button type="button" data-action="implement" data-id="{{id}}" data-actor-id="{{actorId}}" {{#unless actorId}}disabled{{/unless}}>
+            <i class="fa-solid fa-check" aria-hidden="true"></i>
+            {{#if reconcile}}{{localize "MY_MODULES.FeedbackBox.Reconcile"}}{{else}}{{localize "MY_MODULES.FeedbackBox.Implement"}}{{/if}}
+          </button>
+        </footer>
+      </article>
+    {{else}}
+      <p>{{localize "MY_MODULES.FeedbackBox.Empty"}}</p>
+    {{/each}}
+    <h2>{{localize "MY_MODULES.FeedbackBox.History"}} · {{paid.length}}</h2>
+    {{#each paid}}
+      <article data-id="{{id}}" class="feedback-paid">
+        <header><strong>{{name}}</strong><time>{{time}}</time></header>
+        <p>{{text}}</p>
+        <footer><strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{localize "MY_MODULES.FeedbackBox.Paid"}} · {{actorName}}</strong></footer>
+      </article>
+    {{/each}}
+  {{else}}
+    <label for="feedback-idea">{{localize "MY_MODULES.FeedbackBox.Prompt"}}</label>
+    <textarea id="feedback-idea" maxlength="1000" rows="5" placeholder="{{localize 'MY_MODULES.FeedbackBox.Example'}}" {{#if busy}}disabled{{/if}}>{{draft}}</textarea>
+    <footer>
+      <span><i class="fa-solid fa-lock" aria-hidden="true"></i> {{localize "MY_MODULES.FeedbackBox.Private"}}</span>
+      <button type="button" data-action="submit" {{#if busy}}disabled{{/if}}>
+        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{localize "MY_MODULES.FeedbackBox.Submit"}}
+      </button>
+    </footer>
+    <p role="status">{{status}}</p>
+  {{/if}}
+</section>
