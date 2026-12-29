@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.32](https://github.com/echo8134/foundry-my-modules/compare/v0.10.31...v0.10.32) (2026-12-29)
+
+
+### Features
+
+* **feedback-box:** log ideas, adjust rewards and accept notes while GMs are away ([#156](https://github.com/echo8134/foundry-my-modules/issues/156)) ([0fa9238](https://github.com/echo8134/foundry-my-modules/commit/0fa9238c07622727883dea2dcccaaee32f355fa2))
+
 ## [0.10.31](https://github.com/echo8134/foundry-my-modules/compare/v0.10.30...v0.10.31) (2026-12-29)
 
 
