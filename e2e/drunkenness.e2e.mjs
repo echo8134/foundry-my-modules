@@ -613,22 +613,43 @@ await run(async () => {
           return `#${CSS.escape(actor.sheet.id)}`;
         }, npcId);
         await player.waitForSelector(`${observerSheet} .sidebar`, { visible: true });
-        assert(!(await player.$(`${observerSheet} .my-drunkenness`)), "observer saw NPC drink controls");
+        assert(
+          !(await player.$(`${observerSheet} :is(.my-drunkenness-npc, .my-drunkenness)`)),
+          "observer saw NPC drink controls"
+        );
         sceneId = await gm.evaluate(async (id) => {
           const token = await game.actors
             .get(id)
             .getTokenDocument({ actorLink: false, level: Scene.metadata.defaultLevelId });
           return (await Scene.create({ name: "E2E Tavern", tokens: [token.toObject()] })).id;
         }, npcId);
-        const row = await gm.evaluate(async (id) => {
+        const npcSheet = await gm.evaluate(async (id) => {
           const actor = game.scenes.get(id).tokens.contents[0].actor;
           await actor.sheet.render({ force: true });
-          return `#${CSS.escape(actor.sheet.id)} .my-drunkenness`;
+          return `#${CSS.escape(actor.sheet.id)}`;
         }, sceneId);
+        const row = `${npcSheet} .my-drunkenness`;
+        const toggle = `${npcSheet} .my-drunkenness-npc > summary`;
+        const controlsVisible = () => gm.$eval(row, (controls) => controls.checkVisibility());
+        await gm.bringToFront();
+        await gm.waitForSelector(toggle, { visible: true });
+        assert(!(await controlsVisible()), "NPC drink controls started expanded");
+        await gm.locator(toggle).click();
         await correct(gm, row, 3, 2);
-        await gm.waitForSelector(`${row}[data-level="2"]`);
+        await gm.waitForSelector(`${row}[data-level="2"]`, { visible: true });
+        assert(await controlsVisible(), "NPC drink controls closed after adjusting the level");
+        await gm.focus(toggle);
+        await gm.keyboard.press("Space");
+        assert(!(await controlsVisible()), "Space did not close the NPC drink controls");
+        assert(
+          await gm.$eval(toggle, (summary) =>
+            summary.textContent.includes(game.i18n.localize("MY_MODULES.Drunkenness.StageName2"))
+          ),
+          "collapsed NPC tray did not show the current stage"
+        );
         await advance(gm, 4 * HOUR);
         await gm.waitForSelector(`${row}[data-units="3"][data-level="0"]`);
+        assert(!(await controlsVisible()), "sobering up reopened the NPC drink controls");
         assert(
           await gm.evaluate((id, mod) => !game.actors.get(id).getFlag(mod, "drunkenness"), npcId, MODULE_ID),
           "unlinked NPC changed its base actor"
