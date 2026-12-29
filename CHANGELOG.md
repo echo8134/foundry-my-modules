@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.27](https://github.com/echo8134/foundry-my-modules/compare/v0.10.26...v0.10.27) (2026-12-29)
+
+
+### Bug Fixes
+
+* **levels:** limit new combatants to the viewed floor and active variant ([#144](https://github.com/echo8134/foundry-my-modules/issues/144)) ([529a515](https://github.com/echo8134/foundry-my-modules/commit/529a5151db0e71c039214a7ae5575df0ac00c814))
+
 ## [0.10.26](https://github.com/echo8134/foundry-my-modules/compare/v0.10.25...v0.10.26) (2026-12-14)
 
 
