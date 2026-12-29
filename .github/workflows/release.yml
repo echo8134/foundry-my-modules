@@ -129,7 +129,8 @@ jobs:
         if: steps.release.outputs.prs_created == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          PR: ${{ fromJSON(steps.release.outputs.pr).number }}
+          PR_JSON: ${{ steps.release.outputs.pr }}
         run: |
+          PR=$(jq -er '.number | select(type == "number" and . > 0)' <<< "$PR_JSON")
           head=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)
           gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --match-head-commit "$head" --auto --squash
