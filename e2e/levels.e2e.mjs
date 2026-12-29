@@ -27,6 +27,7 @@ async function buildScene(gm) {
         elevation: { bottom: (i - 2) * 20, top: (i - 1) * 20 }
       }));
       const [, , ground, ...tower] = levels.map((l) => l._id);
+      levels[2].visibility = { levels: tower.slice(0, 4) };
       const variant = (name) => ({ flags: { [moduleId]: { variant: name } } });
       const tile = (name, levelId, flag) => ({
         name,
@@ -146,6 +147,45 @@ await run(async () => {
       assert(restore?.sight > 0, `wall restore flag is ${JSON.stringify(restore)}`);
     }
   );
+
+  await check("initiative adds only the viewed floor's active tokens and keeps each distinct guard", async () => {
+    const result = await gm.evaluate(
+      async (moduleId, floors) => {
+        const scene = canvas.scene;
+        const actor = await Actor.create({ name: "Tower guard", type: "npc" });
+        const combat = await Combat.create({ scene: scene.id, active: true });
+        const guard = (name, level, elevation) => ({ name, level, elevation, actorLink: true, actorId: actor.id });
+        const tokens = await scene.createEmbeddedDocuments("Token", [
+          ...floors.map((level, i) => guard(`Floor ${i}`, level, i * 20)),
+          { ...guard("Ambush", floors[0], 0), hidden: true },
+          { ...guard("Night guard", floors[0], 0), flags: { [moduleId]: { variant: "Nacht" } } }
+        ]);
+        try {
+          const loaded = actor.getActiveTokens().length;
+          await tokens[0].toggleCombatant({ active: true, combat });
+          await actor.rollInitiative({ createCombatants: true });
+          const names = () => combat.combatants.map((c) => c.token.name);
+          const groundRoster = names();
+          await scene.view({ level: floors[1] });
+          await TokenDocument.implementation.createCombatants(tokens, { combat });
+          return { loaded, groundRoster, towerRoster: names() };
+        } finally {
+          await scene.view({ level: floors[0] });
+          await combat.delete();
+          await scene.deleteEmbeddedDocuments(
+            "Token",
+            tokens.map((token) => token.id)
+          );
+          await actor.delete();
+        }
+      },
+      MODULE_ID,
+      [ground, ...tower.slice(0, 4)]
+    );
+    assert(result.loaded === 7, JSON.stringify(result));
+    assert(sameList(result.groundRoster, ["Floor 0", "Ambush"]), JSON.stringify(result));
+    assert(sameList(result.towerRoster, ["Floor 0", "Ambush", "Floor 1"]), JSON.stringify(result));
+  });
 
   await check("the default list scrolls, the full list shows all nine levels without scrolling", async () => {
     const measure = () =>
