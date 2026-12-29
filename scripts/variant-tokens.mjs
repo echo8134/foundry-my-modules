@@ -161,6 +161,10 @@ export function refreshVariantTokens(scene, baseName) {
 }
 
 export function setupTokenVisibility() {
+  Hooks.on("preCreateCombatant", ({ token }) => {
+    if (!canvas?.ready || !canvas.level || !token || token.parent !== canvas.scene) return;
+    if (!token.locatedInLevel(canvas.level.id) || concealedVariant(token)) return false;
+  });
   Hooks.on("preCreateToken", (token) => {
     prepareTokenCreate(token);
   });
