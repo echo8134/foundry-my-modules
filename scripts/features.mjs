@@ -115,7 +115,7 @@ export function setupFeatures() {
     }
 
     const startup = ["names", "questLog", "levels", "diceTray", "cursors", "tiles"];
-    if (game.system.id === "dnd5e") startup.push("harvesting", "healerKit");
+    if (game.system.id === "dnd5e") startup.push("harvesting", "attackBreakdown", "healerKit");
     for (const id of startup) registerFeature(id, { requiresReload: true });
   });
   Hooks.once("setup", () => {

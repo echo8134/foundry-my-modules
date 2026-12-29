@@ -37,6 +37,7 @@ const upgraded = {
   cursorsEnabled: true,
   tilesEnabled: true,
   harvestingEnabled: true,
+  attackBreakdownEnabled: false,
   healerKitEnabled: true,
   drunkenness: false
 };
@@ -90,7 +91,7 @@ async function checkFresh(page) {
     };
   }, MODULE_ID);
   assert(
-    visible.switches === 17 &&
+    visible.switches === 18 &&
       !visible.active.length &&
       !visible.messages &&
       !visible.controls.length &&
