@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.31](https://github.com/echo8134/foundry-my-modules/compare/v0.10.30...v0.10.31) (2026-12-29)
+
+
+### Features
+
+* **feedback-box:** collect private player ideas and award 10 gp once ([#152](https://github.com/echo8134/foundry-my-modules/issues/152)) ([b273b1a](https://github.com/echo8134/foundry-my-modules/commit/b273b1acd1c5dceeb5b688cc01b8de71bc614798))
+
 ## [0.10.30](https://github.com/echo8134/foundry-my-modules/compare/v0.10.29...v0.10.30) (2026-12-29)
 
 
