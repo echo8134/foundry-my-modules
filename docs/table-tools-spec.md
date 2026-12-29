@@ -146,6 +146,19 @@ To keep a particular token's display mode, open its configuration and check **Us
 </details>
 
 <details>
+<summary><h3>Feedback Box (dnd5e)</h3></summary>
+
+As GM, enable **Feedback Box** in the module settings. Open **Table Tools** and choose **Feedback Box**.
+
+Players can send a suggestion while a GM is online. Only GMs see the inbox, which records the player's name and the time they sent the suggestion. The world keeps the inbox in a GM-only compendium, so you can review it after the session even if you clear chat.
+
+When you implement an idea, check the character's name and click the check mark to pay **10 gp**. The box adds the gold to the player's assigned character and keeps the suggestion in the paid history. The player receives a private chat message, even if they’re offline when you pay. If the player has no assigned character, assign one they own.
+
+If the payment goes through but the inbox fails to save, choose **Confirm 10 gp already paid**. This records the payment without adding gold again.
+
+</details>
+
+<details>
 <summary><h3>Bribe Box</h3></summary>
 
 Open **Table Tools** in the scene controls and choose the money sack. Drag the 10 € coin into the sack or choose **Toss a coin to your DM**. An active GM records the coin against your player account. You can include a note of up to 280 characters. Only GMs can read new notes in the ledger and chat.

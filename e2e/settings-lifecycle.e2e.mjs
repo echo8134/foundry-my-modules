@@ -26,6 +26,7 @@ const upgraded = {
   actionHudWorldEnabled: true,
   partyGlanceEnabled: true,
   bribeBoxEnabled: true,
+  feedbackBoxEnabled: false,
   soundboardEnabled: true,
   safetyEnabled: true,
   deathSavesEnabled: true,
@@ -91,7 +92,7 @@ async function checkFresh(page) {
     };
   }, MODULE_ID);
   assert(
-    visible.switches === 18 &&
+    visible.switches === 19 &&
       !visible.active.length &&
       !visible.messages &&
       !visible.controls.length &&

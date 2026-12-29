@@ -1,0 +1,135 @@
+#my-feedback-box {
+  max-width: 98vw;
+  max-height: 90vh;
+}
+#my-feedback-box .window-header {
+  background: #261d15;
+  color: #e9dcc0;
+}
+#my-feedback-box .window-content {
+  padding: 0;
+  overflow: auto;
+}
+.feedback-body {
+  padding: 20px 24px 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background:
+    linear-gradient(#efe2c6c7, #efe2c6b8),
+    #efe2c6 url("../assets/quests/parchment.webp") center / cover;
+  box-shadow:
+    inset 0 0 0 5px #f6ecd6,
+    inset 0 0 0 6px #c8ad82;
+  color: #302316;
+  font:
+    16px / 1.3 "Quest Fell",
+    Georgia,
+    serif;
+}
+.feedback-body :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.feedback-body > header {
+  justify-content: start;
+  border-bottom: 1px solid #b89a65;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+.feedback-coin {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  height: 54px;
+  border: 3px double #85510a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #fff4be, #f8c857 50%, #be750d);
+  box-shadow:
+    inset 0 0 0 3px #ffe792,
+    0 3px #86540d,
+    0 5px 5px #4c28084d;
+  color: #754415;
+  font:
+    bold 26px Georgia,
+    serif;
+  text-shadow: 0 1px #fff3ae;
+  transform: rotate(-12deg);
+}
+.feedback-body :is(h1, h2) {
+  margin: 0;
+  border: 0;
+  color: inherit;
+  font:
+    25px / 1.15 "Quest Fell SC",
+    Georgia,
+    serif;
+  text-shadow: none;
+}
+.feedback-body h2 {
+  margin: 16px 0 8px;
+  font-size: 20px;
+}
+.feedback-body p {
+  margin: 4px 0 0;
+}
+.feedback-body textarea {
+  display: block;
+  width: 100%;
+  margin: 6px 0 10px;
+  padding: 9px;
+  border: 1px solid #ab8b56;
+  background: #fffaed;
+  color: #291a0d;
+  font: inherit;
+  resize: vertical;
+}
+.feedback-body textarea::placeholder {
+  color: #776754;
+  font-style: italic;
+}
+.feedback-body article {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid #c5a771;
+  border-radius: 5px;
+  background: #fffaeda8;
+}
+.feedback-body article p {
+  margin: 7px 0 10px;
+  white-space: pre-wrap;
+}
+.feedback-body :is(time, footer) {
+  color: #594228;
+  font-size: 14px;
+}
+.feedback-body .feedback-paid footer {
+  color: #33512a;
+}
+.feedback-body button {
+  flex: none;
+  width: auto;
+  height: auto;
+  padding: 7px 10px;
+  border: 1px solid #865609;
+  border-radius: 5px;
+  background: linear-gradient(#ffe49b, #ebb747);
+  color: #39250d;
+  font:
+    bold 14px / 1.3 "Quest Fell",
+    Georgia,
+    serif;
+}
+.feedback-body button:hover:not(:disabled) {
+  background: #ffdf86;
+  box-shadow: 0 2px 6px #5a37124d;
+}
+.feedback-body button:disabled {
+  filter: grayscale(0.8);
+  opacity: 0.65;
+}
+.feedback-body [role="status"] {
+  min-height: 1.3em;
+  text-align: center;
+}

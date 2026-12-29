@@ -1,11 +1,14 @@
 import { bribeBoxEnabled, toggleBribeBox } from "./bribe-box/window.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { feedbackBoxEnabled } from "./feedback-box/ledger.mjs";
+import { toggleFeedbackBox } from "./feedback-box/window.mjs";
 
 const SHOW_ALCOHOL = "showAlcoholHud";
 const GROUP = "table-tools";
 
 export const showAlcoholHud = () => game.settings.get(MODULE_ID, SHOW_ALCOHOL);
 const alcoholEnabled = () => game.system.id === "dnd5e" && game.settings.get(MODULE_ID, "drunkenness");
+const hasTools = () => alcoholEnabled() || bribeBoxEnabled() || feedbackBoxEnabled();
 
 export function setupTableTools() {
   Hooks.once("init", () => {
@@ -24,7 +27,7 @@ export function setupTableTools() {
     }
 
     Hooks.on("getSceneControlButtons", (controls) => {
-      if (!alcoholEnabled() && !bribeBoxEnabled()) return;
+      if (!hasTools()) return;
       const previous = controls.safety ?? controls.quests ?? controls.notes;
       controls[GROUP] = {
         name: GROUP,
@@ -50,6 +53,15 @@ export function setupTableTools() {
             visible: bribeBoxEnabled(),
             button: true,
             onChange: () => toggleBribeBox()
+          },
+          feedback: {
+            name: "feedback",
+            title: "MY_MODULES.FeedbackBox.Open",
+            icon: "fa-solid fa-lightbulb",
+            order: 2,
+            visible: feedbackBoxEnabled(),
+            button: true,
+            onChange: () => toggleFeedbackBox()
           }
         }
       };
@@ -57,13 +69,14 @@ export function setupTableTools() {
 
     Hooks.on(`${MODULE_ID}.drunkennessChanged`, refreshControls);
     Hooks.on(`${MODULE_ID}.bribeBoxToggled`, refreshControls);
+    Hooks.on(`${MODULE_ID}.feedbackBoxToggled`, refreshControls);
   });
 }
 
 async function refreshControls() {
   const controls = ui.controls;
   if (!controls?.rendered) return;
-  if (controls.control?.name === GROUP && !alcoholEnabled() && !bribeBoxEnabled()) {
+  if (controls.control?.name === GROUP && !hasTools()) {
     await controls.activate({ control: "tokens" });
   }
   controls.render({ reset: true });
