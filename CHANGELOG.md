@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.29](https://github.com/echo8134/foundry-my-modules/compare/v0.10.28...v0.10.29) (2026-12-29)
+
+
+### Bug Fixes
+
+* **table:** confirm private X-card notes and apply prone once ([#148](https://github.com/echo8134/foundry-my-modules/issues/148)) ([6478686](https://github.com/echo8134/foundry-my-modules/commit/64786865b59a6f3d892ed920dece73a9e007ef37))
+
 ## [0.10.28](https://github.com/echo8134/foundry-my-modules/compare/v0.10.27...v0.10.28) (2026-12-29)
 
 
