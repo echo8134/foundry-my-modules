@@ -150,11 +150,15 @@ To keep a particular token's display mode, open its configuration and check **Us
 
 As GM, enable **Feedback Box** in the module settings. Open **Table Tools** and choose **Feedback Box**.
 
-Players can send a suggestion while a GM is online. Only GMs see the inbox, which records the player's name and the time they sent the suggestion. The world keeps the inbox in a GM-only compendium, so you can review it after the session even if you clear chat.
+Players can send an idea without an assigned character. **My feedback** shows their own suggestions and rewards. The GM’s **Inbox** lists pending ideas. **Feedback log** keeps all suggestions, authors, dates and payments in a GM-only compendium, even after you clear chat.
 
-When you implement an idea, check the character's name and click the check mark to pay **10 gp**. The box adds the gold to the player's assigned character and keeps the suggestion in the paid history. The player receives a private chat message, even if they’re offline when you pay. If the player has no assigned character, assign one they own.
+Players can submit while the GM is away if the world is running. After the update, a GM should connect once with the box enabled over HTTPS or localhost. This lets players leave encrypted notes in the world and log out. The next GM to connect securely collects them. Keep the Feedback Box compendium in your world backups. It holds the key to those notes.
 
-If the payment goes through but the inbox fails to save, choose **Confirm 10 gp already paid**. This records the payment without adding gold again.
+If encryption is unavailable, the box tells the player when it saves an idea only in their browser. They need to open the world in that browser while a GM is online to finish sending it. The full **My feedback** history also needs a connected GM.
+
+The reward starts at **10 gp**. Change **Default reward (gp)** and choose **Save default**, or edit the amount beside one idea. Use 1 to 9,999 whole gp. Check the recipient and click the check mark to pay the player’s assigned character. The player gets a private chat receipt, even if they’re offline. Changing the default leaves past payments intact.
+
+If the payment goes through but the inbox fails to save, confirm the amount already paid. This records the payment without adding gold again.
 
 </details>
 
