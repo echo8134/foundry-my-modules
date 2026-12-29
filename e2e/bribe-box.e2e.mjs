@@ -249,37 +249,28 @@ await run(async () => {
           await publicTotals(observer, payer, named, base.anonymous + anon, base.total + anon + named);
           await ownTab(observer, 0);
           const cards = await gm.evaluate(
-            (id, previous) =>
+            (previous) =>
               game.messages
-                .filter(
-                  (m) => !previous.includes(m.id) && (m.getFlag(id, "bribePrivate") || m.getFlag(id, "bribePublicChat"))
-                )
+                .filter((m) => !previous.includes(m.id))
                 .map((m) => ({
                   id: m.id,
-                  private: !!m.getFlag(id, "bribePrivate"),
-                  gmOnly: m.whisper.length > 0 && m.whisper.every((recipient) => game.users.get(recipient)?.isGM),
+                  private: m.whisper.length > 0,
+                  gmOnly: m.whisper.every((recipient) => game.users.get(recipient)?.isGM),
                   public: !m.whisper.length && !m.blind
                 })),
-            MODULE_ID,
             previous
           );
           testCards.push(...cards.map((card) => ({ ...card, visibility })));
           const whispers = cards.filter((card) => card.private);
           const publicCards = cards.filter((card) => !card.private);
           assert(whispers.length === 1 && whispers[0].gmOnly, "expected one GM-only chat card");
-          const receipt = await gm.evaluate(
-            (messageId, moduleId) => game.messages.get(messageId).getFlag(moduleId, "bribePrivate"),
-            whispers[0].id,
-            MODULE_ID
+          const rawWhisper = await gm.evaluate(
+            (id) => JSON.stringify(game.messages.get(id).toObject()),
+            whispers[0].id
           );
           assert(
-            receipt.name === payer &&
-              receipt.amount === 10 &&
-              receipt.note === note &&
-              receipt.total === n * 10 &&
-              receipt.tableSaw ===
-                (visibility === "secret" ? "Nothing." : chatText + (popup ? " (with a pop-up)" : "")),
-            "whisper flags did not preserve the receipt"
+            ![notePrefix, payer, payerId, "bribePrivate"].some((value) => rawWhisper.includes(value)),
+            "the stored whisper contains private receipt data"
           );
           await waitFor(
             gm,
@@ -288,7 +279,13 @@ await run(async () => {
               return content && fragments.every((text) => content.includes(text));
             },
             whispers[0].id,
-            [payer, "10 €", note, visibility === "secret" ? "Nothing." : chatText, `${n * 10} €`]
+            [
+              payer,
+              "10 €",
+              note,
+              visibility === "secret" ? "Nothing." : chatText + (popup ? " (with a pop-up)" : ""),
+              `${n * 10} €`
+            ]
           );
           assert(publicCards.length === Number(visibility !== "secret"), "wrong number of public chat messages");
           for (const card of publicCards) {
@@ -517,6 +514,15 @@ await run(async () => {
         payer
       );
       assert(log === scenarios.length, "the offline coin was counted or the GM log did not survive reconnect");
+      await waitFor(
+        gm,
+        (prefix, count) =>
+          [...document.querySelectorAll(".bribe-private-chat blockquote")].filter((el) =>
+            el.textContent.includes(prefix)
+          ).length === count,
+        notePrefix,
+        scenarios.length
+      );
     });
     await check("a disabled Bribe Box still replies to a pending client request", async () => {
       await gm.evaluate((id) => game.settings.set(id, "bribeBoxEnabled", false), MODULE_ID);
@@ -528,9 +534,11 @@ await run(async () => {
       async (id, packId, saved, users) => {
         const pack = game.packs.get(packId);
         const entry = pack && (await pack.getIndex()).getName("Bribe Box Ledger");
+        const receipts = new Set();
         if (entry) {
           const document = await pack.getDocument(entry._id);
           const records = document.getFlag(id, "bribes") ?? [];
+          for (const record of records) if (users.includes(record.userId)) receipts.add(record.messageId);
           const remaining = records.filter((record) => !users.includes(record.userId));
           if (!saved.hadEntry && !remaining.length) await document.delete();
           else await document.update({ [`flags.${id}.bribes`]: remaining }, { broadcast: false });
@@ -538,7 +546,9 @@ await run(async () => {
         if (!saved.hadPack && pack && !(await pack.getIndex()).size) await pack.deleteCompendium();
         const created = game.messages
           .filter(
-            (m) => !saved.messages.includes(m.id) && (m.getFlag(id, "bribePublicChat") || m.getFlag(id, "bribePrivate"))
+            (m) =>
+              !saved.messages.includes(m.id) &&
+              (m.getFlag(id, "bribePublicChat") || m.getFlag(id, "bribePrivate") || receipts.has(m.id))
           )
           .map((m) => m.id);
         if (created.length) await ChatMessage.deleteDocuments(created);
