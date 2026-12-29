@@ -68,6 +68,13 @@ async function syncEffect(actor, flag, value, makeData) {
   data.flags = { ...data.flags, [MODULE_ID]: { [flag]: value } };
   data.disabled = false;
   if (existing) return existing.update(data);
+  if (flag === "drunkennessUnconscious" && CONFIG.statusEffects.unconscious.riders?.includes("prone")) {
+    // Both dnd5e and DAE's dependent condition can request the same rider. Give both the same existing document.
+    const prone = await getDocumentClass("ActiveEffect").fromStatusEffect("prone", { parent: actor });
+    if (prone.id && !actor.effects.has(prone.id)) {
+      return actor.createEmbeddedDocuments("ActiveEffect", [data, prone.toObject()], { keepId: true });
+    }
+  }
   return actor.createEmbeddedDocuments("ActiveEffect", [data]);
 }
 

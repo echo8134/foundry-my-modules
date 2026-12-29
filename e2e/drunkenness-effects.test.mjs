@@ -7,6 +7,7 @@ const statusId = `${MODULE_ID}-drunk`;
 const bottle = `modules/${MODULE_ID}/assets/drunk.svg`;
 
 beforeEach(() => {
+  globalThis.CONFIG = { statusEffects: { unconscious: { riders: [] } } };
   globalThis.CONST = { ...globalThis.CONST, ACTIVE_EFFECT_SHOW_ICON: { ALWAYS: 2 } };
   globalThis.game = {
     time: { worldTime: 100 },
@@ -82,4 +83,27 @@ test("an existing level effect gains the bottle without changing its level or cr
   assert.equal(existing.img, bottle);
   assert.equal(existing.showIcon, CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS);
   assert.equal(existing.getFlag(MODULE_ID, "drunkennessLevel"), 2);
+});
+
+test("level six creates the prone rider with unconsciousness unless it already exists", async () => {
+  CONFIG.statusEffects.unconscious.riders = ["prone"];
+  globalThis.getDocumentClass = () => ({
+    fromStatusEffect: async (id) => ({ id, toObject: () => ({ _id: id, statuses: [id] }) })
+  });
+  for (const alreadyProne of [false, true]) {
+    const batches = [];
+    const actor = {
+      effects: { find: () => undefined, has: (id) => alreadyProne && id === "prone" },
+      createEmbeddedDocuments(_type, data, options) {
+        batches.push({ data, options });
+      }
+    };
+    await syncDrunkennessEffects(actor, { level: 6 }, true);
+    const { data, options } = batches.find((batch) => batch.data[0].statuses.includes("unconscious"));
+    assert.deepEqual(
+      data.map((effect) => effect._id),
+      alreadyProne ? [undefined] : [undefined, "prone"]
+    );
+    if (!alreadyProne) assert.equal(options.keepId, true);
+  }
 });

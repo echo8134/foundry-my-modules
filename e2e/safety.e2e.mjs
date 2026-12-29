@@ -19,7 +19,8 @@ async function openWindow(page) {
 }
 
 async function add(page, kind, text) {
-  await page.type(`#safety-add-${kind}`, text);
+  const input = await page.waitForSelector(`#safety-add-${kind}`, { visible: true });
+  await input.type(text);
   await page.$eval(`[data-kind="${kind}"] [data-action="addEntry"]`, (button) => button.click());
 }
 
@@ -423,6 +424,52 @@ await run(async () => {
         id,
         text
       );
+    });
+    await check("a quick follow-up reaches both GM tabs without another public pause", async () => {
+      const followUp = "Private follow-up after Pause";
+      const before = await gm.evaluate(() => game.messages.map((m) => m.id));
+      const retained = await player.$eval(
+        action("sendCard"),
+        (button, note) => {
+          const input = document.querySelector("#safety-note");
+          if (input.value) throw new Error("the first confirmed note was not cleared");
+          button.click();
+          input.value = note;
+          button.click();
+          return input.value;
+        },
+        followUp
+      );
+      assert(retained === followUp, "private note cleared before GM confirmation");
+      await waitFor(player, () => !document.querySelector("#safety-note").value);
+      for (const tab of gmTabs) {
+        await waitFor(
+          tab,
+          (note) => document.querySelector("#my-safety-private-note")?.textContent.includes(note),
+          followUp
+        );
+      }
+      await waitFor(observer, (ids) => game.messages.some((m) => !ids.includes(m.id)), before);
+      await waitFor(observer, () => window.safetyTraffic.filter(([data]) => data.action === "showCard").length >= 2);
+      const cards = await gm.evaluate(
+        (ids) => game.messages.filter((m) => !ids.includes(m.id)).map((m) => m.id),
+        before
+      );
+      createdMessages.push(...cards);
+      assert(cards.length === 1, "follow-up created a second public pause");
+      assert(
+        await observer.evaluate(
+          (note) =>
+            window.safetyTraffic.filter(([data]) => data.action === "showCard").length === 2 &&
+            !JSON.stringify([window.safetyTraffic, game.messages.contents]).includes(note),
+          followUp
+        ),
+        "private follow-up leaked to the observer"
+      );
+      for (const page of clients) {
+        await page.evaluate(() => document.querySelector("#my-safety-overlay button")?.click());
+        await page.waitForSelector(overlay, { hidden: true });
+      }
     });
     await check("the GM can disable each tool independently and hide the last control", async () => {
       for (const [key, selector] of [

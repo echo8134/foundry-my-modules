@@ -105,13 +105,26 @@ function showCard(note = "") {
   overlay.addEventListener("close", () => overlay.remove(), { once: true });
 }
 
-export function request(data) {
+let pendingNote;
+
+export function request(data, onDelivered) {
   const gm = game.users.activeGM;
   if (!gm || !game.socket.connected) {
     ui.notifications.warn(label("NeedGM"));
     return false;
   }
-  game.socket.emit(channel, { ...data, requestId: foundry.utils.randomID() }, { recipients: [gm.id] });
+  let requestId = foundry.utils.randomID();
+  if (data.action === "xCard" && data.note) {
+    // A double-click retries the same card while its private note awaits confirmation.
+    if (pendingNote?.gm === gm.id && pendingNote.note === data.note) requestId = pendingNote.requestId;
+    clearTimeout(pendingNote?.timeout);
+    const timeout = setTimeout(() => {
+      pendingNote = undefined;
+      ui.notifications.warn(label("NeedGM"));
+    }, 12000);
+    pendingNote = { gm: gm.id, requestId, note: data.note, onDelivered, timeout };
+  }
+  game.socket.emit(channel, { ...data, requestId }, { recipients: [gm.id] });
   return true;
 }
 
@@ -155,8 +168,21 @@ function relaySignal({ requestId, signal }) {
   showSignal(signal);
 }
 
-async function relayCard({ requestId, note }) {
+function displayCard(requestId) {
+  const job = pending.get(requestId);
+  showCard(job?.data.note);
+  if (job?.data.note && job.writer === game.socket.id) {
+    game.socket.emit(channel, { action: "noteReceived", requestId }, { recipients: [job.senderId] });
+  }
+}
+
+async function relayCard({ requestId, followUp }) {
   if (!enabled("xCard") || game.messages.has(requestId)) return;
+  if (followUp) {
+    // Targeted sockets echo to every tab of this GM, including the writer.
+    game.socket.emit(channel, { action: "showCard", requestId }, { recipients: [game.user.id] });
+    return;
+  }
   const message = await ChatMessage.create(
     {
       _id: requestId,
@@ -168,7 +194,7 @@ async function relayCard({ requestId, note }) {
   );
   if (!message) return;
   game.socket.emit(channel, { action: "showCard", requestId });
-  showCard(note);
+  displayCard(requestId);
 }
 
 async function runClaim({ requestId, tab }) {
@@ -219,10 +245,14 @@ function queueRequest(data, senderId) {
     }
   } else if (data.action === "xCard") {
     if (!enabled("xCard") || typeof data.note !== "string" || game.messages.has(requestId)) return;
-    if (coolingDown.has(senderId)) return;
-    coolingDown.add(senderId);
-    setTimeout(() => coolingDown.delete(senderId), 3000);
-    data = { ...data, note: data.note.trim().slice(0, 200) };
+    const note = data.note.trim().slice(0, 200);
+    const followUp = coolingDown.has(senderId);
+    if (followUp && !note) return;
+    if (!followUp) {
+      coolingDown.add(senderId);
+      setTimeout(() => coolingDown.delete(senderId), 3000);
+    }
+    data = { action: "xCard", requestId, note, followUp };
   } else if (data.action === "signal") {
     if (!enabled("signals") || !isSignal(data.signal)) return;
   } else if (!["add", "edit", "remove"].includes(data.action)) return;
@@ -249,8 +279,15 @@ function receive(data, senderId) {
   if (typeof requestId !== "string" || !/^[a-zA-Z0-9]{16}$/.test(requestId)) return;
   const gm = game.users.activeGM;
   if (!gm || !game.users.has(senderId)) return;
+  if (action === "noteReceived") {
+    if (senderId !== gm.id || pendingNote?.gm !== senderId || pendingNote.requestId !== requestId) return;
+    clearTimeout(pendingNote.timeout);
+    pendingNote.onDelivered?.();
+    pendingNote = undefined;
+    return;
+  }
   if (action === "showCard") {
-    if (enabled("xCard") && senderId === gm.id) showCard(pending.get(requestId)?.data.note);
+    if (enabled("xCard") && senderId === gm.id) displayCard(requestId);
     return;
   }
   if (action === "showSignal") {

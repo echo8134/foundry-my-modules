@@ -11,8 +11,11 @@ class SafetyWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       signal: (_event, button) => request({ action: "signal", signal: button.dataset.signal }),
       sendCard(_event, button) {
-        const input = button.closest(".safety-body").querySelector("#safety-note");
-        if (request({ action: "xCard", note: input.value.trim() })) input.value = "";
+        const { value } = button.closest(".safety-body").querySelector("#safety-note");
+        request({ action: "xCard", note: value.trim() }, () => {
+          const input = document.querySelector("#my-safety-tools #safety-note");
+          if (input?.value === value) input.value = "";
+        });
       },
       addEntry(_event, button) {
         const column = button.closest("[data-kind]");
