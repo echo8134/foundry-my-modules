@@ -19,7 +19,8 @@ async function openWindow(page) {
 }
 
 async function add(page, kind, text) {
-  await page.type(`#safety-add-${kind}`, text);
+  const input = await page.waitForSelector(`#safety-add-${kind}`, { visible: true });
+  await input.type(text);
   await page.$eval(`[data-kind="${kind}"] [data-action="addEntry"]`, (button) => button.click());
 }
 
