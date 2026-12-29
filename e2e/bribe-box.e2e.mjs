@@ -128,7 +128,7 @@ await run(async () => {
     payer,
     reader
   );
-  const [payerId] = users;
+  const payerId = await gm.evaluate((name) => game.users.getName(name).id, payer);
   try {
     await gm.evaluate(async (id) => {
       await game.settings.set(id, "bribeBoxEnabled", true);
@@ -165,7 +165,7 @@ await run(async () => {
     );
     await showView(gm, "gmLedger");
     assert(
-      (await gm.$eval(`${box} h1`, (heading) => heading.textContent)) === "The DM Ledger",
+      (await gm.$eval(`${box} .bribe-body h1`, (heading) => heading.textContent)) === "The DM Ledger",
       "the German GM did not see the English DM ledger title"
     );
     await openPublicLedger(observer);

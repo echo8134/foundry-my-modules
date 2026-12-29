@@ -3,66 +3,133 @@ name: Release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Resume an unpublished draft by tag (vX.Y.Z)
+        required: true
+        type: string
 
 permissions: {}
 
 concurrency:
   group: module-release-main
-  cancel-in-progress: false
+  queue: max
 
 jobs:
-  release-please:
+  draft:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    permissions: {}
+    timeout-minutes: 10
     outputs:
-      created: ${{ steps.release.outputs.release_created }}
       tag: ${{ steps.release.outputs.tag_name }}
     steps:
-      - id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-issues: write
           permission-pull-requests: write
-      - id: release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
         with:
-          token: ${{ steps.app-token.outputs.token }}
-      - name: Merge the release pull request once its checks pass
-        if: steps.release.outputs.release_created != 'true'
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          BRANCH: release-please--branches--main--components--foundry-my-modules
-        run: |
-          state=$(gh pr view "$BRANCH" --repo "$GITHUB_REPOSITORY" --json state --jq .state 2>/dev/null || true)
-          if [ "$state" = OPEN ]; then
-            gh pr merge "$BRANCH" --repo "$GITHUB_REPOSITORY" --auto --squash
-          fi
+          token: ${{ steps.app.outputs.token }}
+          skip-github-pull-request: true
 
   publish:
-    needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    needs: draft
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || (needs.draft.result == 'success' && needs.draft.outputs.tag != ''))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ needs.release-please.outputs.tag }}
+      TAG: ${{ needs.draft.outputs.tag || inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
           persist-credentials: false
-      - name: Package the Foundry manifest and ZIP
+      - name: Resolve the draft's tagged commit
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir dist
-          jq --arg version "${TAG#v}" --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/module.zip" \
-            '.version = $version | .download = $url' module.json > dist/module.json
-          git archive --format=zip -o dist/module.zip HEAD scripts styles lang assets LICENSE README.md
-          (cd dist && zip -q -X module.zip module.json)
-      - name: Upload the assets and publish the draft release
+          sha=$(python3 .github/scripts/publish.py "$TAG")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ steps.draft.outputs.sha }}
+          path: source
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Check and build the tagged module
+        working-directory: source
+        env:
+          CHROME_PATH: /opt/google/chrome/chrome
         run: |
-          gh release upload "$TAG" dist/module.json dist/module.zip --clobber
-          gh release edit "$TAG" --draft=false --latest
+          npm ci
+          npm run check
+          npm test
+          python3 ../.github/scripts/package.py dist "$TAG"
+      - name: Attest both release assets
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            source/dist/module.zip
+            source/dist/module.json
+      - name: Verify the uploads and publish the draft
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ../.github/scripts/publish.py "$TAG" dist
+
+  release-pr:
+    needs: [draft, publish]
+    if: >-
+      !cancelled() && (needs.publish.result == 'success' ||
+      (needs.draft.result == 'success' && needs.draft.outputs.tag == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Stop if the previous release still needs publication
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/.release-please-manifest.json?ref=main" --jq .content | base64 -d | jq -er '.["."]')
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "v$version" != "$latest" ]]; then
+            echo "::error::main expects v$version, latest is $latest. Check the draft before opening another release PR."
+            exit 1
+          fi
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
+        with:
+          token: ${{ steps.app.outputs.token }}
+          skip-github-release: true
+      - name: Enable auto-merge for the returned release PR
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ fromJSON(steps.release.outputs.pr).number }}
+        run: |
+          head=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --match-head-commit "$head" --auto --squash
