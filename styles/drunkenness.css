@@ -151,6 +151,39 @@
   margin-top: 2px;
 }
 
+.my-drunkenness-npc > summary {
+  display: block;
+  cursor: pointer;
+}
+
+.my-drunkenness-npc > summary:is(:hover, :focus-visible) h3 {
+  color: var(--color-text-primary);
+}
+
+.my-drunkenness-npc > summary .text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.my-drunkenness-npc[open] > summary .text {
+  display: none;
+}
+
+.my-drunkenness-npc > summary .fa-chevron-right {
+  margin-inline-start: auto;
+}
+
+.my-drunkenness-npc[open] > summary .fa-chevron-right {
+  rotate: 90deg;
+}
+
+.my-drunkenness-npc .drink-summary .drink-count {
+  flex: 1;
+  order: 0;
+  width: auto;
+}
+
 .my-drunkenness-tray {
   position: absolute;
   top: calc(100% - 2px);

@@ -79,7 +79,7 @@ Set the kit’s maximum uses to 10 and leave use recovery empty. The campaign ki
 <details>
 <summary><h3>Drinking and drunkenness for D&D 5e</h3></summary>
 
-Enable **Track drunkenness** in the world settings to use the drinking rules from _Heliana’s Guide to Monster Hunting_ (p. 21). Open the bottle tab beside the skull on your character sheet. Each empty cup represents one unit you can still drink without a save. Once the cups are full, the panel shows the DC for the next unit. Choose **One more glass …** to drink one unit or **Amount …** to preview the saves for a cocktail or a different amount. The panel lists your current level and its effects. The GM can correct units and level independently.
+Enable **Track drunkenness** in the world settings to use the drinking rules from _Heliana’s Guide to Monster Hunting_ (p. 21). Open the bottle tab beside the skull on your character sheet. On an NPC sheet, click **Drunkenness** in the sidebar to show or hide the controls. The row starts collapsed and shows the current stage when the NPC is drunk. Each empty cup represents one unit you can still drink without a save. Once the cups are full, the panel shows the DC for the next unit. Choose **One more glass …** to drink one unit or **Amount …** to preview the saves for a cocktail or a different amount. The panel lists your current level and its effects. The GM can correct units and level independently.
 
 To show the same controls above your Action HUD, open **Table Tools** (toolbox) in the scene controls and toggle **Alcohol** (bottle). The bar starts hidden. Foundry remembers your choice for your user. The bar and the character sheet both use your Action HUD design.
 

@@ -164,10 +164,40 @@ function closeDrinkTray(event) {
   event.currentTarget.closest(".card").querySelector('.my-drunkenness-tab[aria-expanded="true"]')?.click();
 }
 
+function renderNpcTray(sheet, sidebar) {
+  sidebar.querySelector(".my-drunkenness-npc")?.remove();
+  const tray = document.createElement("details");
+  tray.className = "my-drunkenness-npc pills-group";
+  const controls = renderControls(tray, sheet.actor);
+  if (!controls) {
+    openDrinkSheets.delete(sheet);
+    return;
+  }
+  controls.querySelector(".drink-title").remove();
+  const { level } = controls.dataset;
+  const esc = foundry.utils.escapeHTML;
+  const summary = document.createElement("summary");
+  summary.dataset.keyboardFocus = "true";
+  summary.innerHTML = `<h3 class="icon">
+    <i class="fa-solid fa-wine-bottle" inert></i>
+    <span class="roboto-upper">${esc(label("Tray"))}</span>
+    ${level === "0" ? "" : `<span class="text">${esc(label(`StageName${level}`))}</span>`}
+    <i class="fa-solid fa-chevron-right" inert></i>
+  </h3>`;
+  tray.prepend(summary);
+  tray.open = openDrinkSheets.has(sheet);
+  tray.addEventListener("toggle", () => {
+    if (tray.open) openDrinkSheets.add(sheet);
+    else openDrinkSheets.delete(sheet);
+  });
+  sidebar.append(tray);
+}
+
 function renderSheet(sheet) {
   const sidebar = sheet.element.querySelector(".sidebar");
-  if (sheet.actor.type === "npc") return renderControls(sidebar, sheet.actor);
-  const skull = sidebar?.querySelector(".card .death-tab");
+  if (!sidebar) return;
+  if (sheet.actor.type === "npc") return renderNpcTray(sheet, sidebar);
+  const skull = sidebar.querySelector(".card .death-tab");
   if (!skull) return;
   const deathTray = skull.closest(".death-tray");
   sidebar.querySelector(".my-drunkenness-tray")?.remove();
